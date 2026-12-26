@@ -7,6 +7,7 @@ import { Input } from './input.js';
 import { Epilogue, WORDS } from './epilogue.js';
 import { net } from './net.js';
 import { depths } from './menu.js';
+import { Takilma, hedef } from './isaret.js';
 import { dil, t, sayi, ilkDil, dilSec, topla } from './dil.js';
 
 const $ = (q) => document.querySelector(q), // her bölüm bir soruyla açılır, sonuncusu ilkini de cevaplar
@@ -16,7 +17,7 @@ const store = { get() { try { return JSON.parse(localStorage.getItem('nefs4') ||
 // Eski sürümden yalnız ayarları taşı; bölümler değiştiği için ilerleme yeniden başlar
 const old = (() => { try { const o = JSON.parse(localStorage.getItem('nefes3') || '{}'); return { vol: o.vol ?? 0.9, long: !!o.long, toggle: !!o.toggle }; } catch { return {}; } })();
 const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const sv = { cp: -1, best: -1, mem: [], cared: [], called: [], ses: true, intro: false, done: false, code: null, vol: 0.9, long: false, toggle: false, calm: rm, told: false, flow: 1, wait: true, btn: false, tam: true, ...old, ...store.get() };
+const sv = { cp: -1, best: -1, mem: [], cared: [], called: [], ses: true, intro: false, done: false, code: null, vol: 0.9, long: false, toggle: false, calm: rm, told: false, flow: 1, wait: true, btn: false, tam: true, yol: true, ...old, ...store.get() };
 const keep = () => store.set(sv);
 
 dilSec(ilkDil(sv.dil));
@@ -112,8 +113,20 @@ function breathTick(dt) {
   const up = () => { if (!mh.on) return; mh.on = false; if (performance.now() - mh.t0 < 260) mh.auto = true; }; // kısa dokunuş da yeter
   q.addEventListener('pointerdown', down); q.addEventListener('pointerup', up); q.addEventListener('pointercancel', up); q.addEventListener('click', (e) => { if (mode === 'pause') play(); else if (e.detail === 0) { au.start(); mh.auto = true; } }); }
 function wake() { sv.told = sv.intro = true; keep(); newSim(-1); R.setSim(sim); R.cam.init = false; R.fade = 0; prime(-1); }
-function begin(cp) { prime(cp); newSim(cp); R.setSim(sim); R.cam.init = false; R.fade = 0; play(); }
+function begin(cp) { tk.y = -1; tk.sifir(); R.bocek.sil(); prime(cp); newSim(cp); R.setSim(sim); R.cam.init = false; R.fade = 0; play(); }
 function pause() { if (mode !== 'play' || sim.ended) return; mode = 'pause'; menu(); $('#breath').focus({ preventScroll: true }); }
+// Takılan oyuncuya: önce bir ateşböceği, sonra tek kelime. İkisi de yol açılınca çekilir
+const tk = new Takilma(), isr = el('span', { className: 'isr', textContent: 'İşaret' }); let geriOyna = false, isrOda = null; $('#b-pause').append(isr);
+function isaretVer(on) { const b = $('#b-pause'); if (b.classList.contains('isaret') === on) return; b.classList.toggle('isaret', on); b.setAttribute('aria-label', t(on ? 'İşaret' : 'Duraklat')); if (on) { isr.textContent = t('İşaret'); au.bowl(12, 0.06); } }
+function yolGoster(dt) {
+  const b = R.bocek, sus = !sv.yol || sim.pro || sim.finale || sim.san || sim.belly || sim.sleep || sim.ended; if (sus) { b.gitsin(); b.adim(sim, null, dt); isaretVer(false); return; }
+  const i = inp.read(), k = tk.adim(sim, dt, !!(i.x || i.y || i.jump || i.hold || i.act)); isaretVer(k === 2);
+  const h = k ? hedef(sim, tk.oda) : null;
+  if (h && !b.var && !sim.dead) { b.gel(sim); au.bowl(24, 0.045); au.bowl(31, 0.03, { at: 0.35 }); }
+  if (b.var && Math.hypot(b.x - sim.p.x, b.y - sim.p.y) > 620) b.sil(); // yeniden doğunca yanına yeni baştan gelir
+  if (sim.dead) return b.adim(sim, h || [b.x, b.y], dt); b.adim(sim, h, dt);
+}
+function isareteBas() { pause(); if (mode !== 'pause') return; if (isrOda === tk.oda) hintAt[tk.oda] = Math.min(3, (hintAt[tk.oda] || 1) + 1); isrOda = tk.oda; geriOyna = true; tk.k = 1; tk.kt = tk.ko = 0; isaretVer(false); sub('hint'); $('#sub .back').focus({ preventScroll: true }); }
 function sub(kind) {
   const b = $('#sub-body'); b.replaceChildren(); $('#menu').hidden = true; $('#sub').hidden = false; $('#sub').className = 'panel ' + kind; $('#sub').scrollTop = 0;
   if (kind === 'chapters') {
@@ -132,6 +145,7 @@ function sub(kind) {
     if (tamEkran.destek && !kurulu) chk('tam', 'Tam ekran', 'Oynarken bütün ekranı kaplar.', (v) => { if (!v) tamEkran.iste(false); });
     if (inp.isTouch) chk('btn', 'Düğmeler', 'Kapalıyken: solda sürükle, sağda yukarı kaydır zıpla, dokun al, basılı tut nefesini tut.', () => {});
     chk('ses', 'Sesli cümleler', 'Seslenen ve iç ses. Kapatırsan yalnız yazıyla görünür.', (v) => { au.mute = !v; });
+    chk('yol', 'Yol gösteren ışık', 'Uzun süre takılırsan bir ateşböceği nereye bakacağını gösterir.', () => {});
     chk('wait', 'Yazıda yavaşla', 'Okunacak bir cümle varken dünya ağırlaşır.', () => {});
     chk('long', 'Uzun nefes', 'Nefes süresi neredeyse iki katına çıkar.', (v) => { sim.opts.longBreath = v; });
     chk('toggle', 'Basılı tutmadan', 'Bir basışta nefes tut, ikinci basışta bırak.', (v) => { inp.toggle = v; inp.tog = false; });
@@ -146,12 +160,12 @@ function sub(kind) {
   }
 }
 async function sync(force) { if (!net.online || (!sv.code && !force)) return null; const r = await net.save({ cp: sv.cp, best: sv.best, mem: sv.mem, cared: sv.cared, called: sv.called, done: sv.done }, sv.code || undefined); sv.code = r.code; keep(); return r; }
-$('#ui').addEventListener('click', (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; if (a === 'back') menu(); else if (a === 'dil') { cevir(); menu(); $('#wire [data-a=dil]').focus(); } else if (a === 'again') { restart(); play(); } else if (a === 'title') { $('#fin').hidden = $('#ayet').hidden = true; au.sonBit(); mode = 'title'; if (epi) sv.cp = -1; epi = null; mute(); keep(); newSim(sv.cp); R.setSim(sim); R.cam.init = false; R.fade = 0; menu(); } else sub(a); });
+$('#ui').addEventListener('click', (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; if (a === 'back') { if (geriOyna) { geriOyna = false; play(); } else menu(); } else if (a === 'dil') { cevir(); menu(); $('#wire [data-a=dil]').focus(); } else if (a === 'again') { restart(); play(); } else if (a === 'title') { $('#fin').hidden = $('#ayet').hidden = true; au.sonBit(); mode = 'title'; if (epi) sv.cp = -1; epi = null; mute(); keep(); newSim(sv.cp); R.setSim(sim); R.cam.init = false; R.fade = 0; menu(); } else sub(a); });
 // Yazı dili: hazır yazılar yerinde değişir, menü yeniden kurulur
 function cevir() { sv.dil = dil.ad === 'en' ? 'tr' : 'en'; keep(); try { const u = new URL(location); if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); history.replaceState(null, '', u); } } catch { /* adres değişmedi */ } dilSec(sv.dil); $('#kur').classList.remove('show'); hints(); count(); act(); }
 function restart() { if (sim.finale || sim.belly || sim.pro) return; sim.spawn(); R.setSim(sim); R.cam.init = false; R.fade = 0; R.fadeT = 1; }
-$('#b-pause').addEventListener('click', pause);
-addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') { if (e.target.matches?.('input')) return; if (mode === 'play') pause(); else if (!$('#sub').hidden) menu(); else if (mode === 'pause') play(); }  if (e.code === 'KeyR' && mode === 'play' && !sim.dead) restart();
+$('#b-pause').addEventListener('click', () => (tk.k === 2 && $('#b-pause').classList.contains('isaret') ? isareteBas() : pause()));
+addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') { if (e.target.matches?.('input')) return; if (mode === 'play') pause(); else if (!$('#sub').hidden) { if (geriOyna) { geriOyna = false; play(); } else menu(); } else if (mode === 'pause') play(); }  if (e.code === 'KeyR' && mode === 'play' && !sim.dead) restart();
   if (mode === 'title' && $('#sub').hidden && !e.repeat && !e.target.closest?.('button,input') && ['Enter', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyJ'].includes(e.code)) { e.preventDefault(); au.start(); if (e.code === 'Enter' || e.code === 'Space') mh.auto = true; else mh.on = true; } });
 addEventListener('keyup', (e) => { if (['ShiftLeft', 'ShiftRight', 'KeyJ'].includes(e.code)) mh.on = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (au.on) au.c.suspend(); } else { last = 0; if (au.on) au.c.resume(); } });
@@ -306,7 +320,7 @@ function onEvent(e) {
     case 'yutkapan': au.thud(1.6); au.can('blok', 0.9, { rate: 0.6 }); au.duck(0.06, 4); R.shake = 13; buzz(180); R.burst('drop', e.x + 30, e.y, 40, { v: 280, w: 90, r: 2.8 }); break;
     case 'yutdal': au.splash(1.7); R.shake = 8; R.burst('drop', e.x, e.y, 60, { v: 330, w: 150, r: 3 }); break;
     case 'fishcrash': au.thud(1.4); au.splash(1.6); R.shake = 9; R.burst('drop', e.x, L.chase.y, 50, { v: 300, w: 90, r: 3 }); break;
-    case 'death': { const c = e.cause; if (!['shade', 'drown', 'vex'].includes(c)) R.girl.ragdoll(sim, c === 'ball' ? p.vx * 0.95 : c === 'trap' ? p.face * 150 : 0, c === 'ball' ? -200 : c === 'fish' ? -160 : 0); if (c === 'ball') { R.burst('dust', e.x, p.y - 18, 14, { v: 120, r: 2.4, spread: 5 }); }  au.death(c); buzz(120); R.shake = e.cause === 'drown' ? 0 : 7; if (e.cause === 'drown' || e.cause === 'fish') R.burst('bubble', p.x, p.y - 26, 14, { v: 30, life: 1.8, w: 14 }); R.mine = { x: Math.round(e.x), t: T }; net.trace(e.x, e.y); break; }
+    case 'death': { tk.oldu(); const c = e.cause; if (!['shade', 'drown', 'vex'].includes(c)) R.girl.ragdoll(sim, c === 'ball' ? p.vx * 0.95 : c === 'trap' ? p.face * 150 : 0, c === 'ball' ? -200 : c === 'fish' ? -160 : 0); if (c === 'ball') { R.burst('dust', e.x, p.y - 18, 14, { v: 120, r: 2.4, spread: 5 }); }  au.death(c); buzz(120); R.shake = e.cause === 'drown' ? 0 : 7; if (e.cause === 'drown' || e.cause === 'fish') R.burst('bubble', p.x, p.y - 26, 14, { v: 30, life: 1.8, w: 14 }); R.mine = { x: Math.round(e.x), t: T }; net.trace(e.x, e.y); break; }
     case 'spawn': hideFade = 0; R.fadeT = 1; R.fade = 0; R.cam.init = false; R.girl.scarf.init = R.girl.braid.init = false; break;
     case 'memory': au.memory(); sv.mem = [...sim.memories]; keep(); toast(`${sim.memories.size} / 5`, 2600); think(['Bir kayık. Suya varmadan önce bırakılmış.', 'Bir boncuk. Atkımla aynı renk.', 'Bir anahtar. Kapısına varmadan buldum.', 'Bir fotoğraf. Penceresinde kandil yanan bir ev.', 'Bir çıngırak. Kaybolan duyulsun diye.'][e.id], 0, true); break;
     case 'checkpoint': { const old = sv.cp < 0 ? 0 : L.checkpoints[sv.cp].ch, ch = L.checkpoints[e.i].ch; sv.cp = e.i; sv.best = Math.max(sv.best, e.i); keep(); sync().catch(() => {}); if (ch > old && ch === 6) au.siren(); if (ch > old && ch > 1) { au.song(false, ch - 1); mute(); R.pass(ch - 1); queue.push({ fn: () => { card(CH[ch - 1], t(ASK[ch - 1])); }, d: 5.2 }); think(ITIRAF[ch - 1], 4200); } break; }
@@ -438,7 +452,7 @@ function frame(now) {
   if (mode === 'play') {
     const i = inp.read(); const pace = flow(dt); voice(dt); acc += dt * pace;
     if (acc >= K.DT) inp.done(); while (acc >= K.DT) { sim.step(i); acc -= K.DT; if (sim.events.length) { const ev = sim.events.splice(0); ev.forEach(onEvent); } if (sim.ended) break; }
-    if (epi) return; guide(dt);
+    if (epi) return; guide(dt); yolGoster(dt);
     if (R.girl.steps) { R.girl.steps = 0; au.step(sim.p.look, sim.p.wet); if (sim.p.wet > 3) R.burst('drop', sim.p.x, sim.p.y - sim.p.wet, 4, { v: 55 }); else if (Math.random() < 0.4) R.burst('dust', sim.p.x, sim.p.y, 1, { v: 16, r: 2 }); }
     if (sim.p.slide && !sim.dead) { slideT -= dt; if (slideT < 0) { slideT = 0.07; R.burst('dust', sim.p.x - sim.p.face * 4, sim.p.y, 1, { v: 30, r: 2.3, spread: 3, w: 12 }); if (Math.random() < 0.35) R.burst('chip', sim.p.x, sim.p.y - 2, 1, { v: 60, r: 0.9, life: 0.9 }); if (Math.random() < 0.6) au.smp('cakil', 0.13, { rate: 0.5 + Math.random() * 0.3, lp: 2600 }); } }
     if (inp.isTouch) { const k = sim.breath / sim.maxBreath; $('#gauge').style.strokeDashoffset = 100 - k * 100; $('#b-hold').classList.toggle('low', k < 0.3); $('#gauge2').style.strokeDashoffset = 100 - k * 100; $('#ring').classList.toggle('low', k < 0.3); }
@@ -460,4 +474,4 @@ net.init().then(() => { R.traces = (net.world.traces).filter((q, i, a) => a.find
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 5000);
 document.fonts?.load?.('600 19px "Alumni Sans"', 'Aağşıİ'); document.fonts?.load?.('400 19px "Alumni Sans"', 'Aağşıİ');
 menu(); requestAnimationFrame(frame);
-if (location.hash === '#deneme') window.oyun = { onEvent, get sim() { return sim; }, R, begin, sv, L, finish, bitis, au, inp, get mode() { return mode; }, get epi() { return epi; } };
+if (location.hash === '#deneme') window.oyun = { tk, onEvent, get sim() { return sim; }, R, begin, sv, L, finish, bitis, au, inp, get mode() { return mode; }, get epi() { return epi; } };

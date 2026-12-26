@@ -15,6 +15,7 @@ import { golgeBeden } from './golge.js';
 import { seyirciler } from './insan.js';
 import { COL_PAL, kumul, hurma, kervan, kumZemin, firtinaOn } from './col.js';
 import { agaclar, dal } from './agac.js';
+import { Bocek } from './isaret.js';
 import { sinekCiz, pervane, ekmekCiz, kusCiz } from './bocek.js';
 import { damlaCiz, damlaGogus, damlaBolge } from './damla.js';
 import { ipAdim, ipCiz } from './ip.js';
@@ -67,7 +68,7 @@ export class Renderer {
   constructor(canvas, sim) {
     this.cv = canvas; this.post = new Post(canvas);
     this.a = document.createElement('canvas'); this.b = document.createElement('canvas');
-    this.girl = new Girl(); this.cam = { x: 0, y: 0, init: false }; this.parts = []; this.motes = [];
+    this.girl = new Girl(); this.bocek = new Bocek(); this.cam = { x: 0, y: 0, init: false }; this.parts = []; this.motes = [];
     this.cache = new Map(); this.q = 1; this.calm = 1; this.shake = 0; this.flash = 0; this.fade = 0; this.fadeT = 1;
     this.trans = { t: 9, to: false }; this.crack = 0; this.traces = []; this.zoom = 1; this.off = 0; this.dk = 0; this.sh2 = 0; this.lights = [];
     const r = rng(77); for (let i = 0; i < 70; i++) this.motes.push({ x: r(), y: r(), z: 0.3 + r() * 1.1, s: r() * TAU, r: 0.5 + r() * 1.2 });
@@ -327,7 +328,7 @@ export class Renderer {
     c.setTransform(v.s, 0, 0, v.s, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     // gök
     let g = c.createLinearGradient(0, 0, 0, v.h); g.addColorStop(0, css(top)); g.addColorStop(0.68, css(fog)); g.addColorStop(1, css(mix(fog, ink, 0.12))); c.fillStyle = g; c.fillRect(0, 0, v.w, v.h);
-    const sx = v.w * (past ? 0.7 : 0.6) - 30 * (1 + Math.sin(X * 0.0004)), sy = v.h * (past ? 0.4 : 0.3) - Y * 0.04, sr = v.h * (past ? 1.0 : 0.8);
+    const sx = v.w * (past ? 0.7 : 0.6) - 30 * (1 + Math.sin(X * 0.0004)), sy = v.h * (past ? 0.4 : 0.3) - Y * 0.04, sr = v.h * (past ? 1.0 : 0.8); this.gun = [sx / v.w, sy / v.h];
     g = c.createRadialGradient(sx, sy, 0, sx, sy, sr); g.addColorStop(0, css(sun, past ? 0.95 : 0.72)); g.addColorStop(0.09, css(sun, past ? 0.62 : 0.4)); g.addColorStop(1, css(sun, 0)); c.fillStyle = g; c.fillRect(0, 0, v.w, v.h);
     // paralaks
     const hor = this.portrait ? 0.56 : 0.66;
@@ -411,7 +412,7 @@ export class Renderer {
     this.fishFront(c, inkS, T, sun); if (s.yut) yutCiz(this, c, inkS, sun, T, 'dis');
     // parçacıklar
     this.particles(c, pal, past, inkS);
-    this.lampDark(c, x0, x1, T); this.gece(c, x0, x1, T);
+    this.lampDark(c, x0, x1, T); this.gece(c, x0, x1, T); this.bocek.ciz(c);
     // ── ekran uzayı: toz, yağmur, ön plan
     c.setTransform(v.s, 0, 0, v.s, 0, 0);
     const flood = past && ch === 4;
@@ -895,7 +896,7 @@ export class Renderer {
     const cx = (s.p.x - this.vx) / v.w, cy = (s.p.y - 24 - this.vy) / v.h, k = tr.t / R, low = 1 - s.breath / s.maxBreath;
     const beat = Math.max(0, Math.sin(this.T * lerp(5, 13, low))) ** 6;
     const iris = s.past && !s.finale ? clamp((low - 0.3) / 0.7, 0, 1) * (0.8 + beat * 0.12) : 0;
-    this.post.draw(A, B, { cx, cy, rad: (1 - (1 - k) ** 2) * (v.w / v.h + 1), T: this.T, iris, grain: 0.085, under: s.past ? 1 : 0.15, calm: this.calm, fade: this.fade, flash: this.flash }); if (!busy && !s.dead) this.isit();
+    this.post.draw(A, B, { cx, cy, rad: (1 - (1 - k) ** 2) * (v.w / v.h + 1), T: this.T, iris, grain: 0.085, under: s.past ? 1 : 0.15, calm: this.calm, fade: this.fade, flash: this.flash, gun: this.gun, ken: this.ken ?? 0 }); if (!busy && !s.dead) this.isit();
   }
 }
 

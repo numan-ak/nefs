@@ -3,10 +3,16 @@ const VS = `#version 300 es
 in vec2 p; out vec2 v; void main(){ v = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
 const FS = `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
-uniform sampler2D A, B; uniform vec2 R, C; uniform float rad, mixing, T, iris, grain, under, calm, fade, flash;
+uniform sampler2D A, B; uniform vec2 R, C, G; uniform float rad, mixing, T, iris, grain, under, calm, fade, flash, ken;
 float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-vec3 S(sampler2D s, vec2 u){ u=clamp(u,.001,.999); vec3 c=texture(s,u).rgb; vec3 g=textureLod(s,u,3.6).rgb*.6+textureLod(s,u,5.2).rgb*.4; return mix(c,g,.13)+max(g-.52,0.)*.34; }
+vec3 S(sampler2D s, vec2 u){ u=clamp(u,.001,.999); vec3 c=texture(s,u).rgb; vec3 g=textureLod(s,u,3.6).rgb*.6+textureLod(s,u,5.2).rgb*.4; 
+  // Ortak ışık: büyük gövdeler güneşe bakan yandan içeri doğru yumuşayarak aydınlanır, kesilmiş karton gibi durmaz.
+  // Işık tarafı ile gölge tarafının farkına bakar; iki yanı da aydınlık olan ince şeyler (kız, ot, ip) olduğu gibi kalır
+  if(ken>.001){ const vec3 Y=vec3(.3,.59,.11); vec2 px=vec2(1./R.x,1./R.y)*R.y/720., yon=normalize((G-u)*vec2(R.x/R.y,1.)+1e-5)*px; float l=dot(c,Y), b=log2(max(R.y/720.,.4));
+    vec3 a1=textureLod(s,u+yon*9.,b+3.).rgb, b1=textureLod(s,u-yon*13.,b+3.).rgb, a2=textureLod(s,u+yon*26.,b+4.6).rgb, b2=textureLod(s,u-yon*34.,b+4.6).rgb;
+    float k1=max(dot(a1-b1,Y)-.02,0.)/(dot(a1,Y)+.25)*max(1.-l/max(dot(a1,Y),.02),0.), k2=max(dot(a2-b2,Y)-.02,0.)/(dot(a2,Y)+.25)*max(1.-l/max(dot(a2,Y),.02),0.); c+=ken*(a1*k1*.36+a2*k2*.64); }
+  return mix(c,g,.13)+max(g-.52,0.)*.34; }
 void main(){
   float as=R.x/R.y; vec2 d=(v-C)*vec2(as,1.); float dist=length(d);
   vec2 u=v;
@@ -45,7 +51,7 @@ export class Post {
     const pr = (this.pr = gl.createProgram()); gl.attachShader(pr, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    this.u = {}; for (const k of ['A', 'B', 'R', 'C', 'rad', 'mixing', 'T', 'iris', 'grain', 'under', 'calm', 'fade', 'flash']) this.u[k] = gl.getUniformLocation(pr, k);
+    this.u = {}; for (const k of ['A', 'B', 'R', 'C', 'rad', 'mixing', 'T', 'iris', 'grain', 'under', 'calm', 'fade', 'flash', 'G', 'ken']) this.u[k] = gl.getUniformLocation(pr, k);
     this.tex = [0, 1].map((i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
     gl.uniform1i(this.u.A, 0); gl.uniform1i(this.u.B, 1); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     this.ok = true;
@@ -64,7 +70,7 @@ export class Post {
     const gl = this.gl, u = this.u;
     gl.viewport(0, 0, W, H);
     [A, B].forEach((s, i) => { if (!s) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D); });
-    gl.uniform2f(u.R, W, H); gl.uniform2f(u.C, o.cx, 1 - o.cy); gl.uniform1f(u.mixing, B ? 1 : 0);
+    gl.uniform2f(u.R, W, H); gl.uniform2f(u.C, o.cx, 1 - o.cy); gl.uniform1f(u.mixing, B ? 1 : 0); gl.uniform2f(u.G, o.gun?.[0] ?? 0.6, 1 - (o.gun?.[1] ?? 0.3)); gl.uniform1f(u.ken, o.ken ?? 0);
     for (const k of ['rad', 'T', 'iris', 'grain', 'under', 'calm', 'fade', 'flash']) gl.uniform1f(u[k], k === 'T' ? o.T % 100 : o[k]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

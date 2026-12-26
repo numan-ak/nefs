@@ -43,6 +43,9 @@ input[type=text]{font:600 38px/1 "Alumni Sans";letter-spacing:.16em;text-transfo
 #fin h1{margin:0;padding:0}#fin nav{margin-top:auto;align-items:center}#fin p{margin-top:14px;font-size:24px;text-wrap:balance;text-shadow:0 1px 12px rgba(0,0,0,.6)}
 #b-pause{position:absolute;top:var(--t);right:var(--r);width:46px;height:46px;pointer-events:auto;opacity:.6}
 svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#b-pause svg{width:28px}
+#b-pause .isr{position:absolute;top:40px;right:0;font-size:22px;line-height:1.2;white-space:nowrap;color:#ffe2a8;opacity:0;pointer-events:none;transition:opacity 1.6s;text-shadow:0 0 14px rgba(255,196,100,.7),0 1px 6px rgba(0,0,0,.7)}
+#b-pause svg{transition:color 1.6s,filter 1.6s}#b-pause.isaret{opacity:1;height:70px}#b-pause.isaret svg{color:#ffe2a8;filter:drop-shadow(0 0 9px rgba(255,196,100,.9));animation:isr 3.6s ease-in-out infinite}#b-pause.isaret .isr{opacity:1}
+@keyframes isr{50%{filter:drop-shadow(0 0 2px rgba(255,196,100,.4))}}@media(prefers-reduced-motion:reduce){#b-pause.isaret svg{animation:none}}
 #touch{position:absolute;inset:0}#stick{position:absolute;left:0;bottom:0;width:48%;height:72%;pointer-events:auto;touch-action:none}
 #base{position:absolute;left:calc(var(--l) + 56px);top:calc(100% - var(--b) - 66px);width:104px;height:104px;margin:-52px 0 0 -52px;border:1.5px solid rgba(238,240,232,.3);border-radius:50%;display:grid;place-items:center;opacity:.7}
 #knob{width:42px;height:42px;border-radius:50%;background:rgba(238,240,232,.42)}.live #base{opacity:1}
