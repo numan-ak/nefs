@@ -896,7 +896,7 @@ export class Renderer {
     const cx = (s.p.x - this.vx) / v.w, cy = (s.p.y - 24 - this.vy) / v.h, k = tr.t / R, low = 1 - s.breath / s.maxBreath;
     const beat = Math.max(0, Math.sin(this.T * lerp(5, 13, low))) ** 6;
     const iris = s.past && !s.finale ? clamp((low - 0.3) / 0.7, 0, 1) * (0.8 + beat * 0.12) : 0;
-    this.post.draw(A, B, { cx, cy, rad: (1 - (1 - k) ** 2) * (v.w / v.h + 1), T: this.T, iris, grain: 0.085, under: s.past ? 1 : 0.15, calm: this.calm, fade: this.fade, flash: this.flash, gun: this.gun, ken: this.ken ?? 0 }); if (!busy && !s.dead) this.isit();
+    this.post.draw(A, B, { cx, cy, rad: (1 - (1 - k) ** 2) * (v.w / v.h + 1), T: this.T, iris, grain: 0.085, under: s.past ? 1 : 0.15, calm: this.calm, fade: this.fade, flash: this.flash, gun: this.gun, ken: this.ken ?? 1 }); if (!busy && !s.dead) this.isit();
   }
 }
 
