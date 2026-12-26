@@ -80,7 +80,7 @@ function lamps(list) { const w = $('#wire'); w.replaceChildren(...list.map(([act
 function menu() {
   const paused = mode === 'pause'; $('#menu').hidden = false; $('#menu').classList.remove('going'); $('#sub').hidden = true; $('#touch').hidden = $('#pad').hidden = $('#b-pause').hidden = true; mh = { on: false, auto: false, k: 0 }; $('#breath').style.setProperty('--k', 0); $('#ui').classList.add('hush');
   $('#breath-l').textContent = t(paused ? 'Oyuna dön' : sv.cp >= 0 ? 'Devam et' : 'Başla'); $('#breath-s').textContent = t(paused ? CH[chIndex()] : 'basılı tut'); $('#word').hidden = !sv.told; count(); hints();
-  lamps(paused ? [['hint', 'İşaret'], ['again', 'Baştan dene'], ['chapters', 'Bölümler'], ['settings', 'Ayarlar'], ['title', 'Kıyıya dön']] : [['chapters', 'Bölümler'], ...(net.online ? [['device', 'Başka cihaz']] : []), ['settings', 'Ayarlar'], ['dil', dil.ad === 'en' ? 'Türkçe' : 'English']]);
+  lamps(paused ? [['hint', 'İşaret'], ['again', 'Yeniden dene'], ['chapters', 'Bölümler'], ...(sv.cp >= 0 ? [['bastan', 'Baştan başla']] : []), ['settings', 'Ayarlar'], ['title', 'Kıyıya dön']] : [...(sv.cp >= 0 ? [['bastan', 'Baştan başla']] : []), ['chapters', 'Bölümler'], ...(net.online ? [['device', 'Başka cihaz']] : []), ['settings', 'Ayarlar'], ['dil', dil.ad === 'en' ? 'Türkçe' : 'English']]);
 }
 const chIndex = () => Math.max(0, L.chapters.filter((c) => c.x <= sim.p.x).length - 1);
 function play() {
@@ -113,6 +113,8 @@ function breathTick(dt) {
   const up = () => { if (!mh.on) return; mh.on = false; if (performance.now() - mh.t0 < 260) mh.auto = true; }; // kısa dokunuş da yeter
   q.addEventListener('pointerdown', down); q.addEventListener('pointerup', up); q.addEventListener('pointercancel', up); q.addEventListener('click', (e) => { if (mode === 'pause') play(); else if (e.detail === 0) { au.start(); mh.auto = true; } }); }
 function wake() { sv.told = sv.intro = true; keep(); newSim(-1); R.setSim(sim); R.cam.init = false; R.fade = 0; prime(-1); }
+// En baştan: açılış da yeniden oynar. Açılmış bölümler durur
+function bastan() { sv.cp = -1; sv.intro = false; keep(); au.start(); $('#sub').hidden = true; $('#b-pause').hidden = true; geriOyna = false; isaretVer(false); tk.y = -1; tk.sifir(); R.bocek.sil(); drop(null); prime(-1); newSim(-1); R.setSim(sim); R.cam.init = false; if (sv.tam) tamEkran.iste(true); sor(false); prologue(); }
 function begin(cp) { tk.y = -1; tk.sifir(); R.bocek.sil(); prime(cp); newSim(cp); R.setSim(sim); R.cam.init = false; R.fade = 0; play(); }
 function pause() { if (mode !== 'play' || sim.ended) return; mode = 'pause'; menu(); $('#breath').focus({ preventScroll: true }); }
 // Takılan oyuncuya: önce bir ateşböceği, sonra tek kelime. İkisi de yol açılınca çekilir
@@ -131,6 +133,8 @@ function sub(kind) {
   const b = $('#sub-body'); b.replaceChildren(); $('#menu').hidden = true; $('#sub').hidden = false; $('#sub').className = 'panel ' + kind; $('#sub').scrollTop = 0;
   if (kind === 'chapters') {
     depths(b, { names: CH, asks: ASK, conf: ITIRAF, cps: CH.map((_, i) => (i ? L.checkpoints.findIndex((c) => c.ch >= i + 1) : -1)), best: sv.best, done: sv.done, now: sim ? chIndex() : 0, mem: sim.memories, calm: sv.calm, go: (cp) => { sv.cp = cp; keep(); au.start(); au.hold(); begin(cp); } });
+  } else if (kind === 'bastan') {
+    b.append(el('h2', { textContent: 'Baştan başla' }), el('p', { textContent: 'Hikâye evde uyandığın andan yeniden başlar. Kaldığın yer silinir, açtığın bölümler yerinde kalır.' }), el('button', { className: 'solid', id: 'bastan', textContent: 'Baştan başla', onclick: bastan }));
   } else if (kind === 'hint') {
     const rm2 = [...L.rooms].reverse().find((q) => q.x0 <= sim.p.x), n = Math.min(rm2 ? rm2.h.length : 0, (hintAt[rm2?.id] ||= 1));
     b.append(el('h2', { textContent: rm2 ? rm2.name : 'Yol' }), ...(rm2 ? rm2.h.slice(0, n) : ['Burada bir işaret yok. Yürümen gerekiyor.']).map((t) => el('p', { className: 'sign', textContent: t })));
