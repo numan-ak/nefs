@@ -17,13 +17,16 @@ export class Audio {
     // ana yol: dip temizliği, yumuşak birleştirme, tepe sınırı
     this.master = G(this.vol); const hp = F('highpass', 28), glue = c.createDynamicsCompressor(), lim = c.createDynamicsCompressor(); glue.threshold.value = -20; glue.ratio.value = 2.6; glue.knee.value = 12; glue.attack.value = 0.018; glue.release.value = 0.28; lim.threshold.value = -4; lim.ratio.value = 20; lim.knee.value = 0; lim.attack.value = 0.002; lim.release.value = 0.12;
     this.master.connect(hp); hp.connect(glue); glue.connect(lim); lim.connect(c.destination);
-    this.send = G(1); this.wet = G(0.9); this.wet.connect(this.master); this.room(0);
+    // Söz ayrı yoldan gider: ortamla birlikte sıkışmaz. Biri konuşunca süren sesler (amb) çok, vuruşlar (vur) az geri çekilir
+    this.amb = G(1); this.vur = G(1); this.amb.connect(this.master); this.vur.connect(this.master);
+    this.voc = G(this.vol); const vh = F('highpass', 85), vp = F('peaking', 2900, 0.8); vp.gain.value = 2.5; this.voc.connect(vh); vh.connect(vp); vp.connect(lim);
+    this.send = G(1); this.wet = G(0.9); this.wet.connect(this.amb); this.room(0);
     // bugün ve geçmiş ayrı yollardır: nefes tutunca bugün suyun üstünde kalır, geçmiş açılır
-    this.now = this.bus(16000, 1, 0.1); this.past = this.bus(400, 0, 0.25); this.fx = this.bus(16000, 1, 0.3); this.air = this.bus(16000, 1, 0.1); this.mus = this.bus(16000, 1, 0);
+    this.now = this.bus(16000, 1, 0.1); this.past = this.bus(400, 0, 0.25); this.fx = this.bus(16000, 1, 0.3, this.vur); this.sur = this.bus(16000, 1, 0.2); this.air = this.bus(16000, 1, 0.1); this.mus = this.bus(16000, 1, 0);
     this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); { const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     this.load(); if (this.want !== undefined) this.world(this.want, 0.5);
   }
-  bus(f0, g0, s0) { const f = this.F('lowpass', f0), g = this.G(g0), s = this.G(s0); f.connect(g); g.connect(this.master); g.connect(s); s.connect(this.send); return { in: f, f: f.frequency, g: g.gain, s: s.gain }; }
+  bus(f0, g0, s0, yol = this.amb) { const f = this.F('lowpass', f0), g = this.G(g0), s = this.G(s0); f.connect(g); g.connect(yol); g.connect(s); s.connect(this.send); return { in: f, f: f.frequency, g: g.gain, s: s.gain }; }
   room(k) { // mekân değişince eski yankı sönerken yenisi açılır
     if (this.rk === k) return; this.rk = k; const c = this.c, [sec, damp] = ROOM[k], n = (c.sampleRate * sec) | 0, b = c.createBuffer(2, n, c.sampleRate); for (let h = 0; h < 2; h++) { const d = b.getChannelData(h); let l = 0, m = 0; for (let i = 0; i < n; i++) { const u = i / n, a = Math.min(0.9, (damp / 9000) * (1 - u * 0.75) + 0.02); l += a * (Math.random() * 2 - 1 - l); m += 0.004 * (l - m); d[i] = (l - m) * Math.exp(-6.2 * u) * Math.min(1, i / 300) / Math.sqrt(a); } for (let q = 0; q < 7; q++) { const i = (c.sampleRate * (0.011 + q * 0.009 * (1 + Math.random()))) | 0; d[i] += (0.5 - q * 0.06) * (q % 2 ? -1 : 1); } }
     const v = c.createConvolver(), g = this.G(0), t = c.currentTime; v.buffer = b; this.send.connect(v); v.connect(g); g.connect(this.wet); g.gain.setTargetAtTime(1, t, 0.8); const o = this.vb; this.vb = { v, g }; if (o) { o.g.gain.setTargetAtTime(0, t, 0.8); setTimeout(() => { try { this.send.disconnect(o.v); } catch { /* kapandı */ } o.v.disconnect(); o.g.disconnect(); }, 5000); }
@@ -32,7 +35,7 @@ export class Audio {
   // Konuşmalar önce iner: ilk cümle sessiz kalmasın. ms kadar bekler, sonra yine de sürer
   bekle(ms) { return this.sozB || !this.on ? Promise.resolve() : Promise.race([this.sozP, new Promise((r) => setTimeout(r, ms))]); }
   async load() { this.sozP = this.get('soz').then((b) => { this.sozB = b; }).catch(() => {}); try { this.foley = await this.get('foley'); this.bW = this.bed('ruzgar', this.now, 3000); this.bS = this.bed('su', this.air, 3000); this.bC = this.bed('cagil', this.air, 1400); const g = await this.get('gecmis'); this.spin(g, GEC, this.past, 0.9, 0.1); this.neyB = await this.get('ney'); this.ekB = await this.get('ek'); this.canB = await this.get('can'); } catch { /* ses inmezse oyun sessiz sürer */ } }
-  setVol(v) { this.vol = v; if (this.on) this.master.gain.setTargetAtTime(v, this.c.currentTime, 0.05); }
+  setVol(v) { this.vol = v; if (this.on) for (const g of [this.master, this.voc]) g.gain.setTargetAtTime(v, this.c.currentTime, 0.05); }
   bed(name, bus, f) { const [st, du] = LOOP[name], s = this.c.createBufferSource(), b = this.F('lowpass', f), g = this.G(0); s.buffer = this.foley; s.loop = true; s.loopStart = st; s.loopEnd = st + du; s.connect(b); b.connect(g); g.connect(bus.in); s.start(0, st + Math.random() * du); return { g: g.gain, f: b.frequency }; }
   spin(buffer, len, bus, gain, fade) { const c = this.c, s = c.createBufferSource(), g = this.G(0); s.buffer = buffer; s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + len; s.connect(g); g.connect(bus.in || bus); s.start(0, PAD + (fade > 1 ? 0 : Math.random() * len)); g.gain.setTargetAtTime(gain, c.currentTime, fade); return { s, g: g.gain, stop: (t) => { g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, t / 3); s.stop(c.currentTime + t * 1.6); } }; }
   // Bölümün havasına geçiş
@@ -52,13 +55,13 @@ export class Audio {
   // bölümün perdesine oturan yumuşak kâse vuruşu
   bowl(semi, v, o = {}) { this.smp('kase', v, { ...o, tune: true, rate: 2 ** ((semi + KEY[this.ch] - (KEY[this.ch] > 4 ? 12 : 0)) / 12) }); }
   // Ayrı kaydedilmiş büyük sesler: canavar, sel, yaşlı soluk
-  ek(name, gain, o = {}) { const L = EK[name]; if (!this.on || !this.ekB || !L) return 0; const c = this.c, [st, du] = L[(o.i || 0) % L.length], t = c.currentTime + (o.at || 0), b = c.createBufferSource(), f = this.F('lowpass', o.lp || 14000), g = this.G(gain), w = this.G(o.send ?? 0.2); b.buffer = this.ekB; b.playbackRate.value = o.rate || 1; b.connect(f); f.connect(g); g.connect(this.master); g.connect(w); w.connect(this.send); b.start(t, st, du); return du / (o.rate || 1); }
+  ek(name, gain, o = {}) { const L = EK[name]; if (!this.on || !this.ekB || !L) return 0; const c = this.c, [st, du] = L[(o.i || 0) % L.length], t = c.currentTime + (o.at || 0), b = c.createBufferSource(), f = this.F('lowpass', o.lp || 14000), g = this.G(gain), w = this.G(o.send ?? 0.2); b.buffer = this.ekB; b.playbackRate.value = o.rate || 1; b.connect(f); f.connect(g); g.connect(this.vur); g.connect(w); w.connect(this.send); b.start(t, st, du); return du / (o.rate || 1); }
   // Canlıların sesi: sinek, karınca, deve, ağaç, aslan. Kayıt inmediyse false döner, çağıran eski sesi çalar
   can(name, gain, o = {}) { const L = CAN[name]; if (!this.on || !this.canB || !L) return false; const c = this.c, [st, du] = L[o.i ?? (Math.random() * L.length | 0)], t = c.currentTime + (o.at || 0), b = c.createBufferSource(), f = this.F('lowpass', o.lp || 15000), g = this.G(gain); b.buffer = this.canB; b.playbackRate.value = o.rate || 1; b.connect(f); f.connect(g); let e = g; if (o.pan && c.createStereoPanner) { e = c.createStereoPanner(); e.pan.value = clamp(o.pan, -1, 1); g.connect(e); } e.connect((o.bus || this.fx).in); b.start(t, st, du); return true; }
   varMi(n) { return !!CAN[n]; }
   // Süren sesler yakınlığa göre açılıp kısılır
   dongu(name, gain, pan = 0, rate = 1) {
-    const L = CAN[name]; if (!this.canB || !L) return; const c = this.c, D = (this.dg ||= {}), t = c.currentTime; let q = D[name]; if (!q) { if (gain < 0.004) return; const [st, du] = L[0], b = c.createBufferSource(), g = this.G(0), pn = c.createStereoPanner ? c.createStereoPanner() : null; b.buffer = this.canB; b.loop = true; b.loopStart = st; b.loopEnd = st + du; b.connect(g); if (pn) { g.connect(pn); pn.connect(this.fx.in); } else g.connect(this.fx.in); b.start(t, st); q = D[name] = { b, g, pn }; }
+    const L = CAN[name]; if (!this.canB || !L) return; const c = this.c, D = (this.dg ||= {}), t = c.currentTime; let q = D[name]; if (!q) { if (gain < 0.004) return; const [st, du] = L[0], b = c.createBufferSource(), g = this.G(0), pn = c.createStereoPanner ? c.createStereoPanner() : null; b.buffer = this.canB; b.loop = true; b.loopStart = st; b.loopEnd = st + du; b.connect(g); if (pn) { g.connect(pn); pn.connect(this.sur.in); } else g.connect(this.sur.in); b.start(t, st); q = D[name] = { b, g, pn }; }
     q.g.gain.setTargetAtTime(gain, t, 0.12); q.pn?.pan.setTargetAtTime(clamp(pan, -1, 1), t, 0.08); q.b.playbackRate.setTargetAtTime(rate, t, 0.05); if (gain < 0.004) { if ((q.sus = (q.sus || 0) + 1) > 240) { q.b.stop(); delete D[name]; } } else q.sus = 0;
   }
   canlilar(s) {
@@ -87,7 +90,7 @@ export class Audio {
     if (s.pro || s.belly || this.mB || t < (this.mT ??= t + 7)) return; this.mB = true;
     try { const b = await this.get('m' + n); for (const k of this.buf.keys()) if (/^m\d/.test(k) && k !== 'm' + n) this.buf.delete(k); this.play1(b, n, 0.62, 3); } catch { this.mT = t + 30; } finally { this.mB = false; }
   }
-  play1(b, n, gain, fade) { const c = this.c, x = c.createBufferSource(), g = this.G(0), v = this.G(1), t = c.currentTime, d = MUZ[n]; x.buffer = b; x.connect(g); g.connect(v); v.connect(this.master); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + fade); g.gain.setValueAtTime(gain, t + d - 6); g.gain.linearRampToValueAtTime(0, t + d); x.start(t); x.stop(t + d + 0.1); this.mu = { n, s: x, g: g.gain, v: v.gain, end: t + d }; return d; }
+  play1(b, n, gain, fade) { const c = this.c, x = c.createBufferSource(), g = this.G(0), v = this.G(1), t = c.currentTime, d = MUZ[n]; x.buffer = b; x.connect(g); g.connect(v); v.connect(this.amb); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + fade); g.gain.setValueAtTime(gain, t + d - 6); g.gain.linearRampToValueAtTime(0, t + d); x.start(t); x.stop(t + d + 0.1); this.mu = { n, s: x, g: g.gain, v: v.gain, end: t + d }; return d; }
   // Çocukluk ezgisi: ilk ve son saklambaç
   async child(gain = 0.5) { if (!this.on) return; try { this.play1(await this.get('m0'), 0, gain, 2); } catch { /* sessiz sürer */ } }
   // yüksek bir vuruşta hava bir an çekilir
@@ -151,26 +154,30 @@ export class Audio {
   regret() { this.bowl(3, 0.14); this.bowl(2, 0.12, { at: 0.16 }); }
   flutter(pan) { for (let i = 0; i < 9; i++) this.smp('kumas', 0.09 * (1 - i / 11), { rate: rand(1.6, 2.1), at: i * 0.055 + Math.random() * 0.012, pan, len: 0.12 }); }
   // ── sözler. Fısıltı iki kulak arasında dolaşır, dede uzaktan, iç ses yakından gelir. Uzunluğu döndürür
+  // Çevre söze yer açar: hızlı çekilir, son hecenin ardından ağır ağır döner
+  yerAc(t, du) { for (const [g, k] of [[this.amb, 0.2], [this.vur, 0.45]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(k, t, 0.07); g.gain.setTargetAtTime(1, t + du + 0.25, 0.7); } }
+  // Kayıtların kimi kısık kimi yüksek: her cümle aynı seviyeye getirilir
+  esit(st, du) { const M = (this.sev ||= new Map()); let k = M.get(st); if (k) return k; const b = this.sozB, d = b.getChannelData(0), a = (st * b.sampleRate) | 0, z = Math.min(d.length, a + ((du * b.sampleRate) | 0)), P = []; for (let i = a; i < z; i += 2400) { let q = 0; for (let j = i; j < i + 2400 && j < z; j += 3) q += d[j] * d[j]; P.push(q / 800); } const m = Math.max(...P) * 0.02, f = P.filter((q) => q > m), v = Math.sqrt(f.reduce((x, y) => x + y, 0) / (f.length || 1)); k = clamp(0.112 / (v || 0.112), 0.65, 2.2); M.set(st, k); return k; }
   speak(text, o = {}) {
-    const q = SOZ[text]; if (!q) return 0; const [st, du, who] = q; if (!this.on || !this.sozB || (this.mute && who !== 'fis')) return 0; const c = this.c, t = c.currentTime + (o.at || 0), far = o.far || 0;
-    const one = (gain, at, pan0, pan1, lp, send, rate = 1) => { const b = c.createBufferSource(), g = this.G(gain), f2 = this.F('lowpass', lp), w = this.G(send); b.buffer = this.sozB; b.playbackRate.value = rate; b.connect(f2); f2.connect(g); let e = g; if (c.createStereoPanner) { e = c.createStereoPanner(); e.pan.setValueAtTime(clamp(pan0, -1, 1), t + at); e.pan.linearRampToValueAtTime(clamp(pan1, -1, 1), t + at + du); g.connect(e); } e.connect(this.master); e.connect(w); w.connect(this.send); b.start(t + at, st, du); };
-    if (who === 'fis') { const d = (this.side = -(this.side || 1)); one(0.95, 0, d * 0.95, -d * 0.5, 9000, 0.3); one(0.4, 0.13, -d * 0.9, d * 0.8, 6000, 0.6, 0.97); one(0.22, 0.31, d * 0.4, -d, 3600, 0.8, 1.04); }
+    const q = SOZ[text]; if (!q) return 0; const [st, du, who] = q; if (!this.on || !this.sozB || (this.mute && who !== 'fis')) return 0; const c = this.c, t = c.currentTime + (o.at || 0), far = o.far || 0, esk = this.esit(st, du); this.yerAc(t, du);
+    const one = (gain, at, pan0, pan1, lp, send, rate = 1) => { const b = c.createBufferSource(), g = this.G(gain * esk), f2 = this.F('lowpass', lp), w = this.G(send); b.buffer = this.sozB; b.playbackRate.value = rate; b.connect(f2); f2.connect(g); let e = g; if (c.createStereoPanner) { e = c.createStereoPanner(); e.pan.setValueAtTime(clamp(pan0, -1, 1), t + at); e.pan.linearRampToValueAtTime(clamp(pan1, -1, 1), t + at + du); g.connect(e); } e.connect(this.voc); e.connect(w); w.connect(this.send); b.start(t + at, st, du); };
+    if (who === 'fis') { const d = (this.side = -(this.side || 1)); one(0.6, 0, d * 0.95, -d * 0.5, 9000, 0.3); one(0.25, 0.13, -d * 0.9, d * 0.8, 6000, 0.6, 0.97); one(0.14, 0.31, d * 0.4, -d, 3600, 0.8, 1.04); }
     else if (who === 'ded') one((o.gain ?? 0.8) * (1 - far * 0.45), 0, o.pan || 0, o.pan2 ?? (o.pan || 0), 6500 - far * 5000, 0.12 + far * 0.75);
-    else one(who === 'vic' ? 0.5 : who === 'yas' ? 0.72 : 0.6, 0, 0, 0, 7500, who === 'vic' ? 0.4 : 0.14);
+    else one(who === 'vic' ? 0.62 : 0.8, 0, 0, 0, 9000, who === 'vic' ? 0.4 : 0.14);
     if (!o.at) this.talk = Math.max(this.talk || 0, t + du); return du;
   }
   // Uzaklaşan yankı: her dönüşte biraz daha kısık, biraz daha boğuk, biraz daha geniş bir yerden gelir
   yanki(text, i) {
-    const q = SOZ[text]; if (!q || !this.on || !this.sozB || this.mute) return; const c = this.c, [st, du] = q, t = c.currentTime + 0.02, k = 0.62 ** i, yer = (gain, at, pan, lp, send) => { const b = c.createBufferSource(), g = this.G(gain), f = this.F('lowpass', lp), w = this.G(send); b.buffer = this.sozB; b.playbackRate.value = 1 - i * 0.008; b.connect(f); f.connect(g); let e = g; if (c.createStereoPanner) { e = c.createStereoPanner(); e.pan.value = pan; g.connect(e); } e.connect(this.master); e.connect(w); w.connect(this.send); b.start(t + at, st, du); };
-    const d = i % 2 ? -1 : 1, lp = 7000 * 0.72 ** i + 500; yer(0.62 * k, 0, d * Math.min(0.7, i * 0.14), lp, 0.3 + i * 0.16); yer(0.3 * k, 0.34, -d * 0.6, lp * 0.7, 0.7); yer(0.16 * k, 0.72, d * 0.85, lp * 0.5, 1);
+    const q = SOZ[text]; if (!q || !this.on || !this.sozB || this.mute) return; const c = this.c, [st, du] = q, t = c.currentTime + 0.02, k = 0.62 ** i, yer = (gain, at, pan, lp, send) => { const b = c.createBufferSource(), g = this.G(gain), f = this.F('lowpass', lp), w = this.G(send); b.buffer = this.sozB; b.playbackRate.value = 1 - i * 0.008; b.connect(f); f.connect(g); let e = g; if (c.createStereoPanner) { e = c.createStereoPanner(); e.pan.value = pan; g.connect(e); } e.connect(this.voc); e.connect(w); w.connect(this.send); b.start(t + at, st, du); };
+    this.yerAc(t, du); const d = i % 2 ? -1 : 1, lp = 7000 * 0.72 ** i + 500; yer(0.62 * k, 0, d * Math.min(0.7, i * 0.14), lp, 0.3 + i * 0.16); yer(0.3 * k, 0.34, -d * 0.6, lp * 0.7, 0.7); yer(0.16 * k, 0.72, d * 0.85, lp * 0.5, 1);
   }
   // Uzak minareden gelen çağrı: sözü yok, yalnız yönü var
-  call(k = 0, v = 1) { if (!this.on || !this.neyB) return; const c = this.c, [st, du] = NEY[[1, 2, 4, 6, 8][k % 5]], b = c.createBufferSource(), f = this.F('lowpass', 1500), g = this.G(0.34 * v), w = this.G(1.1); b.buffer = this.neyB; b.playbackRate.value = 0.75; b.connect(f); f.connect(g); g.connect(this.master); g.connect(w); w.connect(this.send); b.start(c.currentTime, st, Math.min(du, 8)); this.bowl(0, 0.12); this.bowl(7, 0.07, { at: 0.8 }); }
+  call(k = 0, v = 1) { if (!this.on || !this.neyB) return; const c = this.c, [st, du] = NEY[[1, 2, 4, 6, 8][k % 5]], b = c.createBufferSource(), f = this.F('lowpass', 1500), g = this.G(0.34 * v), w = this.G(1.1); b.buffer = this.neyB; b.playbackRate.value = 0.75; b.connect(f); f.connect(g); g.connect(this.amb); g.connect(w); w.connect(this.send); b.start(c.currentTime, st, Math.min(du, 8)); this.bowl(0, 0.12); this.bowl(7, 0.07, { at: 0.8 }); }
   // Yaşlı bir soluk: oyunun başında ve sonunda aynı
   old(inn, v = 1) { this.oi = ((this.oi ?? -1) + (inn ? 1 : 0)) || 0; if (!this.ek(inn ? 'al' : 'ver', 0.75 * v, { i: this.oi, send: 0.1 })) this.smp(inn ? 'alis' : 'birak', 0.36 * v, { rate: 0.68, lp: 3400, i: 1, tune: true }); }
   flood() { this.duck(0.2, 5); if (this.mu) { this.mu.g.cancelScheduledValues(0); this.mu.g.setTargetAtTime(0, this.c.currentTime, 0.15); } this.ek('sel', 1); for (let i = 0; i < 9; i++) this.smp('derinvur', 0.14 + i * 0.04, { at: i * 0.55, rate: 0.5 }); }
   // Son ezgi: aynı ney, bu kez tamamı. Dem tutan ses ve uzaktan bendir
-  son() { if (!this.on) return; const c = this.c, n = c.currentTime; this.mT = n + 200; this.get('son').then((b) => { const t = c.currentTime, s = c.createBufferSource(), g = this.G(0); if (this.mu) { this.mu.g.cancelScheduledValues(0); this.mu.g.setTargetAtTime(0, t, 1.2); } this.cur?.b.g.setTargetAtTime(0, t, 3); s.buffer = b; s.connect(g); g.connect(this.master); g.gain.linearRampToValueAtTime(0.95, t + 2); s.start(t); this.sonS = g; }).catch(() => {}); }
+  son() { if (!this.on) return; const c = this.c, n = c.currentTime; this.mT = n + 200; this.get('son').then((b) => { const t = c.currentTime, s = c.createBufferSource(), g = this.G(0); if (this.mu) { this.mu.g.cancelScheduledValues(0); this.mu.g.setTargetAtTime(0, t, 1.2); } this.cur?.b.g.setTargetAtTime(0, t, 3); s.buffer = b; s.connect(g); g.connect(this.amb); g.gain.linearRampToValueAtTime(0.95, t + 2); s.start(t); this.sonS = g; }).catch(() => {}); }
   sonKis(k) { this.sonS?.gain.setTargetAtTime(k, this.c.currentTime, 1.2); }
   sonBit() { if (this.sonS) { this.sonS.gain.cancelScheduledValues(0); this.sonS.gain.setTargetAtTime(0, this.c.currentTime, 0.8); this.sonS = null; } this.mT = 0; }
   sus() { if (this.mu) { this.mu.g.cancelScheduledValues(0); this.mu.g.setTargetAtTime(0, this.c.currentTime, 0.04); this.mu.end = 0; } this.duck(0.08, 2.5); }
