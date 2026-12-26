@@ -249,6 +249,8 @@ function onEvent(e) {
     case 'slide': au.smp('cakil', 0.26, { rate: 0.7 }); break;
     case 'sikisti': au.can('carp', 0.55, { rate: 1.2 }); au.creak(); au.smp(e.tas ? 'tas' : 'kalas', 0.5, { at: 0.05, rate: 0.8 }); R.shake = 2.5; buzz(24); R.burst('dust', e.x, e.y - 10, 8, { v: 50, w: 26, r: 2.2 }); if (!e.tas) R.burst('chip', e.x, e.y - 30, 7, { v: 80, w: 22, life: 1.1 }); break;
     case 'kulak': au.can('aslan', 0.12, { rate: 1.25, lp: 900 }); break;
+    case 'hirla': au.can('aslan', 0.34 * e.k, { rate: 0.74, lp: 620 }); au.smp('derinvur', 0.22 * e.k, { rate: 0.5 }); buzz(18); break;
+    case 'kokla': au.can('soluk', 0.4, { rate: 0.7, lp: 1500 }); break;
     case 'atla': au.roar(0.75); buzz(26); R.burst('dust', e.x - e.f * 30, sim.hunter.y, 9, { v: 70, w: 24, r: 2.6, spread: 2.6 }); break;
     case 'indi': au.thud(0.7); R.shake = 4; R.burst('dust', e.x, sim.hunter.y, 14, { v: 80, w: 60, r: 3, spread: 3 }); break;
     case 'kaydi': au.smp('cakil', 0.45, { rate: 0.6 }); break;

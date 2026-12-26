@@ -6,7 +6,7 @@ const W = 190, H = 96, X = 110, Y = 80; let A = null, B = null, D = null;
 // e: { x, y, low, v }, k: boy, o: { al, goz, yirt }
 let SK = null; const EB = 120; // kare tuval: 120 birim, ayak y = 96
 export function golgeBeden(c, G, e, k, T, o = {}) {
-  if (!G.q) return; if (dumanVar()) return akan(c, G, e, k, T, o); return eski(c, G, e, k, T, o);
+  if (!G.q) return; if (o.el || o.eg) { const q = G.q, k9 = o.el || 0, tt = Math.sin(T * 7) * 0.6; G.q = { ...q, lean: q.lean + 0.2 * k9, head: q.head + 0.42 * (o.eg || 0) - 0.12 * k9, h1: [q.h1[0] + (14.5 - q.h1[0]) * k9, q.h1[1] + (-25 + tt - q.h1[1]) * k9], h2: [q.h2[0] + (10.5 - q.h2[0]) * k9 * 0.6, q.h2[1] + (-20 - q.h2[1]) * k9 * 0.6] }; } if (dumanVar()) return akan(c, G, e, k, T, o); return eski(c, G, e, k, T, o);
 }
 function akan(c, G, e, k, T, o) {
   const N = 384, S = N / EB, d = Math.sign(G.face) || 1; SK ||= tuval(N, N); const a = SK.getContext('2d'); a.setTransform(1, 0, 0, 1, 0, 0); a.globalAlpha = 1; a.clearRect(0, 0, N, N); a.setTransform(S, 0, 0, S, (60 - e.x) * S, (96 - e.y) * S); G.draw(a, { p: { x: e.x, y: e.y, low: e.low }, dead: 0 }, '#000', '#000');

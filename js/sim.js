@@ -448,13 +448,15 @@ export class Sim {
   // Gölge: bakmadığın sürece gelir ve büyür. Bakınca durur, üstüne yürüyünce geriler ve küçülür
   stalk(dt) {
     const p = this.p, L = this.L, z = L.stalks.find((q) => p.x > q.x0 + (this.nefs?.z === q ? q.lim ?? -40 : 0) && p.x < q.x1); if (!z || (z.son && this.whole)) { this.nefs = null; return; }
-    let n = this.nefs; if (n?.z !== z) { n = this.nefs = { z, x: z.son ? 2 * z.c - p.x : z.x0 + z.from, y: groundY(L.pts, z.x0), f: 1, vx: 0, vy: 0, big: 1, seen: false, low: false, kn: 0 }; this.emit('nefs', { son: !!z.son }); }
+    let n = this.nefs; if (n?.z !== z) { n = this.nefs = { z, x: z.son ? 2 * z.c - p.x : z.x0 + z.from, y: groundY(L.pts, z.x0), f: 1, vx: 0, vy: 0, big: 1, seen: false, low: false, kn: 0, bek: 0.9, r: 0, el: 0, eg: 0 }; this.emit('nefs', { son: !!z.son }); }
     if (z.son) { // karşısında: ayna gibi
       n.x = 2 * z.c - p.x; n.y = p.y; n.vx = -p.vx; n.vy = p.vy; n.f = -p.face; n.low = p.low; n.kn = p.kn; n.big = 1 + 0.28 * (p.low ? 0 : 1); n.g = p.ground;
       if (Math.abs(n.x - p.x) < 15) { if (p.low) { this.whole = true; this.nefs = null; this.emit('butun', { x: p.x, y: p.y }); } else this.die('shade'); } return;
     }
-    const d = n.x - p.x, look = Math.sign(d) === p.face && Math.abs(d) < 480; if (look !== n.seen) { n.seen = look; this.emit('nefsbak', { look, x: n.x }); }
-    if (look) { const to = p.vx * p.face > 20 ? Math.abs(p.vx) * 1.18 : 0; n.vx = toward(n.vx, Math.sign(d) * to, 900 * dt); n.big = Math.max(1, n.big - (to ? 0.3 : 0.05) * dt); n.f = -Math.sign(d); } else { n.big = Math.min(1.75, n.big + 0.09 * dt); n.vx = toward(n.vx, -Math.sign(d) * 118 * (0.9 + 0.1 * n.big), 420 * dt); n.f = -Math.sign(d); }
+    const d = n.x - p.x, look = Math.sign(d) === p.face && Math.abs(d) < 480; if (look !== n.seen) { n.seen = look; n.r = 0; if (!look) n.bek = 0.45; this.emit('nefsbak', { look, x: n.x }); }
+    if (look) { const to = p.vx * p.face > 20 ? Math.abs(p.vx) * 1.18 : 0; n.vx = toward(n.vx, Math.sign(d) * to, 900 * dt); n.big = Math.max(1, n.big - (to ? 0.3 : 0.05) * dt); n.f = -Math.sign(d); } else { n.big = Math.min(1.75, n.big + 0.09 * dt); n.bek = Math.max(0, n.bek - dt); n.r = n.bek ? 0 : n.r + dt; const dur = n.bek > 0 || n.r % 1.9 > 1.55, yak = Math.abs(d) < 95; // gözünü ayırdığını önce tartar, sonra gelir; arada durup dinler, yaklaşınca yavaşlayıp elini uzatır
+      n.vx = toward(n.vx, dur ? 0 : -Math.sign(d) * (yak ? 104 : 134) * (0.9 + 0.1 * Math.min(1.3, n.big)), (dur ? 900 : 520) * dt); n.f = -Math.sign(d); }
+    n.el = toward(n.el, !look && Math.abs(d) < 120 ? 1 : 0, (look ? 5 : 1.6) * dt); n.eg = toward(n.eg, look && !p.vx ? 1 : 0, 0.7 * dt); // bakışın altında başını yana eğer
     let x = n.x + n.vx * dt; x = Math.max(z.x0 + z.lim, x); const gy = groundY(L.pts, x); if (Math.abs(gy - n.y) > 6) x = n.x; n.x = x; n.g = true;
     if (Math.abs(n.x - p.x) < 9 + 5 * n.big && Math.abs(n.y - p.y) < 30) this.die('shade');
   }
