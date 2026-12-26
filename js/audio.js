@@ -154,8 +154,8 @@ export class Audio {
   regret() { this.bowl(3, 0.14); this.bowl(2, 0.12, { at: 0.16 }); }
   flutter(pan) { for (let i = 0; i < 9; i++) this.smp('kumas', 0.09 * (1 - i / 11), { rate: rand(1.6, 2.1), at: i * 0.055 + Math.random() * 0.012, pan, len: 0.12 }); }
   // ── sözler. Fısıltı iki kulak arasında dolaşır, dede uzaktan, iç ses yakından gelir. Uzunluğu döndürür
-  // Çevre söze yer açar: hızlı çekilir, son hecenin ardından ağır ağır döner
-  yerAc(t, du) { for (const [g, k] of [[this.amb, 0.2], [this.vur, 0.45]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(k, t, 0.07); g.gain.setTargetAtTime(1, t + du + 0.25, 0.7); } }
+  // Çevre söze yer açar: yumuşakça çekilir, art arda sözlerde aşağıda bekler, sonra ağır ağır döner. Hiç susmaz
+  yerAc(t, du) { for (const [g, k] of [[this.amb, 0.32], [this.vur, 0.6]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(k, t, 0.2); g.gain.setTargetAtTime(1, t + du + 1.3, 1.5); } }
   // Kayıtların kimi kısık kimi yüksek: her cümle aynı seviyeye getirilir
   esit(st, du) { const M = (this.sev ||= new Map()); let k = M.get(st); if (k) return k; const b = this.sozB, d = b.getChannelData(0), a = (st * b.sampleRate) | 0, z = Math.min(d.length, a + ((du * b.sampleRate) | 0)), P = []; for (let i = a; i < z; i += 2400) { let q = 0; for (let j = i; j < i + 2400 && j < z; j += 3) q += d[j] * d[j]; P.push(q / 800); } const m = Math.max(...P) * 0.02, f = P.filter((q) => q > m), v = Math.sqrt(f.reduce((x, y) => x + y, 0) / (f.length || 1)); k = clamp(0.112 / (v || 0.112), 0.65, 2.2); M.set(st, k); return k; }
   speak(text, o = {}) {
@@ -163,7 +163,7 @@ export class Audio {
     const one = (gain, at, pan0, pan1, lp, send, rate = 1) => { const b = c.createBufferSource(), g = this.G(gain * esk), f2 = this.F('lowpass', lp), w = this.G(send); b.buffer = this.sozB; b.playbackRate.value = rate; b.connect(f2); f2.connect(g); let e = g; if (c.createStereoPanner) { e = c.createStereoPanner(); e.pan.setValueAtTime(clamp(pan0, -1, 1), t + at); e.pan.linearRampToValueAtTime(clamp(pan1, -1, 1), t + at + du); g.connect(e); } e.connect(this.voc); e.connect(w); w.connect(this.send); b.start(t + at, st, du); };
     if (who === 'fis') { const d = (this.side = -(this.side || 1)); one(0.6, 0, d * 0.95, -d * 0.5, 9000, 0.3); one(0.25, 0.13, -d * 0.9, d * 0.8, 6000, 0.6, 0.97); one(0.14, 0.31, d * 0.4, -d, 3600, 0.8, 1.04); }
     else if (who === 'ded') one((o.gain ?? 0.8) * (1 - far * 0.45), 0, o.pan || 0, o.pan2 ?? (o.pan || 0), 6500 - far * 5000, 0.12 + far * 0.75);
-    else one(who === 'vic' ? 0.62 : 0.8, 0, 0, 0, 9000, who === 'vic' ? 0.4 : 0.14);
+    else one(who === 'vic' ? 0.78 : 1, 0, 0, 0, 9000, who === 'vic' ? 0.4 : 0.14);
     if (!o.at) this.talk = Math.max(this.talk || 0, t + du); return du;
   }
   // Uzaklaşan yankı: her dönüşte biraz daha kısık, biraz daha boğuk, biraz daha geniş bir yerden gelir
