@@ -6,11 +6,12 @@ export const AV = { KOS: 178, YOR: 152, FREN: 640, IVME: 460, DON: 0.2, GER: 0.3
 export function gurultu(s) { const p = s.p; if (p.state === 'climb') return 0.12; if (!p.ground) return 0.45; const v = Math.abs(p.vx); return p.low ? v / 420 : clamp(v / 120, 0, 1) + (p.pull && v > 6 ? 0.35 : 0); }
 
 // Tek seferlik ses: bırakılan taş, sert iniş. Uyuyanın kulağına gider
-export function tikirti(s, x, y, r, k) { for (const h of s.hunters) if (h.st === 'uyku' && Math.abs(h.x - x) < r && Math.abs(h.y - y) < 120) h.duy = clamp((h.duy || 0) + k, 0, 1); }
+export function tikirti(s, x, y, r, k) { for (const h of s.hunters) if (!h.ozel && h.st === 'uyku' && Math.abs(h.x - x) < r && Math.abs(h.y - y) < 120) h.duy = clamp((h.duy || 0) + k, 0, 1); }
 
 export function avcilar(s, dt) {
   const p = s.p, L = s.L;
   for (const hu of s.hunters) {
+    if (hu.ozel) continue; // el.js yönetir
     // Silüet yemdir: avcı, kız burnunun dibine inmedikçe ona gider. Yerdeki silüeti kapar, yüksektekinin altında bekler
     const bait = hu.bait && s.echo && !(Math.abs(p.y - hu.y) < 40 && Math.abs(p.x - hu.x) < 130) ? s.echoAt() : null, d = p.x - hu.x, m = Math.abs(d), hiza = Math.abs(p.y - hu.y) < 34;
     const seen = p.x > hu.x0 - 260 && p.x < hu.x1, tr = s.crates.find((c) => c.trap); hu.t += dt; hu.duy ??= 0; hu.yor ??= 0; hu.hz ??= 0; const ol = (k) => (hu.st = k, hu.t = 0);

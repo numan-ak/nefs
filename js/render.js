@@ -22,6 +22,7 @@ import { makine, karincalar, deveCiz, uzakAslan, tasCiz, duvarCiz, moloz, gulleC
 import { rng, person, lantern, goat, house, minaret, poplar, crane, pylon, excavator, cart, wreck, catfish, line, disc, hoard, crowd, arches, frame, head } from './art.js';
 import { Girl } from './girl.js';
 import { AV } from './avci.js';
+import { elCiz } from './elciz.js';
 import { Post } from './post.js';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -70,7 +71,7 @@ export class Renderer {
     this.cache = new Map(); this.q = 1; this.calm = 1; this.shake = 0; this.flash = 0; this.fade = 0; this.fadeT = 1;
     this.trans = { t: 9, to: false }; this.crack = 0; this.traces = []; this.zoom = 1; this.off = 0; this.dk = 0; this.sh2 = 0; this.lights = [];
     const r = rng(77); for (let i = 0; i < 70; i++) this.motes.push({ x: r(), y: r(), z: 0.3 + r() * 1.1, s: r() * TAU, r: 0.5 + r() * 1.2 });
-    this.echoG = new Girl(); this.shadeG = new Girl(); this.nefsG = new Girl(); this.devG = new Girl(); this.izG = new Girl(); this.springs = new Map(); this.birds = []; this.setSim(sim); this.resize();
+    this.echoG = new Girl(); this.shadeG = new Girl(); this.nefsG = new Girl(); this.devG = new Girl(); this.izG = new Girl(); this.elG = new Girl(); this.springs = new Map(); this.birds = []; this.setSim(sim); this.resize();
   }
   // Dönen yolda dünya geri sararken görüntü kesintisiz kalsın
   shift(dx) { this.cam.x += dx; this.off -= dx; for (const ch of [this.girl.scarf, this.girl.braid]) for (const q of ch.p) { q.x += dx; q.px += dx; } for (const q of this.parts) q.x += dx; }
@@ -157,7 +158,7 @@ export class Renderer {
     let tx = p.x + p.face * 26 + clamp(p.vx, -140, 140) * 0.28, ty = p.y - v.h * (this.portrait ? 0.02 : 0.2);
     const w = this.L.waters.find((q) => p.x > q.x0 - 60 && p.x < q.x1 + 60 && !q.inv && !q.deep);
     if (w && !this.portrait) ty = Math.min(ty + 0, w.top + 8 + Math.max(0, p.y - w.top - 110) * 0.55);
-    if (this.s.fish.on) tx -= 38; const vw = this.L.views.find((q) => p.x > q.x0 && p.x < q.x1); if (vw) ty += vw.dy; const yq = this.s.yv; if (yq && ((yq.st === 'ip' && yq.t > 0.5) || (yq.st === 'yikik' && yq.t < 1.2)) && Math.abs(p.x - this.L.yuva.x) < 520) tx = (this.L.yuva.x + p.x) / 2 + 26; const pr = this.s.pro; if (pr) { const E = this.L.pro; tx = clamp(p.x + p.face * 40, E.x0 + v.w / 2 - 40, E.x1 - v.w / 2 + 40); if (v.w > E.x1 - E.x0 + 80) tx = (E.x0 + E.x1) / 2; ty = E.y - (this.portrait ? 50 : 52) - (pr.st === 'son' ? ease3(clamp(pr.t / 9, 0, 1)) * 110 : 0); if (pr.st === 'son') tx = E.masa + 20; } if (pr?.n === 2 && pr.st === 'uyku') { const a = ease3(clamp((pr.t - 1.3) / 3.1, 0, 1)); tx = lerp(this.L.pro.masa, tx, a); ty = lerp(this.L.pro.y - 112, ty, a); } const ff = this.s.finale || 0; if (ff > 3) ty -= 150 * ease3(clamp((ff - 3) / 6, 0, 1)); const zt = pr ? (pr.n === 2 && pr.st === 'uyku' ? lerp(3.4, 1.75, ease3(clamp((pr.t - 0.5) / 3.8, 0, 1))) : pr.st === 'uyku' ? 1.75 : pr.st === 'son' ? 0.66 : 1.5) : vw ? vw.z : 1; this.zoom = !this.cam.init || snap ? zt : lerp(this.zoom, zt, 1 - Math.exp(-dt * 1.3));
+    { const e = this.s.e1; this.elK = lerp(this.elK || 0, e && (e.k === 2 || (e.k === 3 && e.t < 1.2)) ? 1 : 0, 1 - Math.exp(-dt * 1.6)); tx += 170 * this.elK; } if (this.s.fish.on) tx -= 38; const vw = this.L.views.find((q) => p.x > q.x0 && p.x < q.x1); if (vw) ty += vw.dy; const yq = this.s.yv; if (yq && ((yq.st === 'ip' && yq.t > 0.5) || (yq.st === 'yikik' && yq.t < 1.2)) && Math.abs(p.x - this.L.yuva.x) < 520) tx = (this.L.yuva.x + p.x) / 2 + 26; const pr = this.s.pro; if (pr) { const E = this.L.pro; tx = clamp(p.x + p.face * 40, E.x0 + v.w / 2 - 40, E.x1 - v.w / 2 + 40); if (v.w > E.x1 - E.x0 + 80) tx = (E.x0 + E.x1) / 2; ty = E.y - (this.portrait ? 50 : 52) - (pr.st === 'son' ? ease3(clamp(pr.t / 9, 0, 1)) * 110 : 0); if (pr.st === 'son') tx = E.masa + 20; } if (pr?.n === 2 && pr.st === 'uyku') { const a = ease3(clamp((pr.t - 1.3) / 3.1, 0, 1)); tx = lerp(this.L.pro.masa, tx, a); ty = lerp(this.L.pro.y - 112, ty, a); } const ff = this.s.finale || 0; if (ff > 3) ty -= 150 * ease3(clamp((ff - 3) / 6, 0, 1)); const zt = pr ? (pr.n === 2 && pr.st === 'uyku' ? lerp(3.4, 1.75, ease3(clamp((pr.t - 0.5) / 3.8, 0, 1))) : pr.st === 'uyku' ? 1.75 : pr.st === 'son' ? 0.66 : 1.5) : vw ? vw.z : 1; this.zoom = !this.cam.init || snap ? zt : lerp(this.zoom, zt, 1 - Math.exp(-dt * 1.3));
     const c = this.cam;
     if (snap || !c.init || Math.abs(c.x - tx) > 900) { c.x = tx; c.y = ty; c.init = true; }
     c.x = lerp(c.x, tx, 1 - Math.exp(-dt * 2.6)); c.y = lerp(c.y, ty, 1 - Math.exp(-dt * (Math.abs(ty - c.y) > 90 ? 4.6 : 2.4)));
@@ -190,6 +191,7 @@ export class Renderer {
     const fake = (G, e, a) => { if (!e) { G.q = null; G.scarf.init = G.braid.init = false; return; } G.update({ p: { x: e.x, y: e.y, vx: e.vx, vy: e.vy, face: e.f, ground: e.g, state: ['mantle', 'hang', 'climb'].includes(e.s) ? 'free' : e.s, swim: false, push: false, low: e.low, kn: e.kn }, past: false, dead: 0, cause: '', load: e.n }, dt, T + a); };
     // Hiçbir varlık bir anda belirip bir anda yok olmaz: karanlıktan ağarır, giderken son durduğu yerde dağılır
     { const B = (this.bel ||= {}), sil = this.oluydu && !s.dead; this.oluydu = !!s.dead; const kar = (ad, o, gir, cik) => { const q = (B[ad] ||= { a: 0, o: null }); if (sil) { q.a = 0; q.o = null; } if (o) { q.o = o; q.a = Math.min(1, q.a + dt / gir); } else { q.a = Math.max(0, q.a - dt / cik); if (!q.a) q.o = null; else if (q.o && ad !== 'yanki' && Math.random() < dt * 34) this.burst('smoke', q.o.x + (Math.random() - 0.5) * 12, q.o.y - 6 - Math.random() * 26, 1, { v: 16, r: 2.6, life: 1.4, w: 10 }); } return q.o; }, dur = (o, g) => o && (g ? o : { ...o, vx: 0, vy: 0, g: true });
+      { const e = s.e2, g = kar('elden', s.past && e?.g && e.kay && !e.g.gitti && !s.dead ? e.g : null, 0.45, 0.6); fake(this.elG, g, 13); if (g && this.elG.q && g.yukari) this.elG.q = { ...this.elG.q, head: this.elG.q.head - 0.85 * ease3(g.yukari), lean: this.elG.q.lean - 0.12 * g.yukari }; this.elH = lerp(this.elH || 0, s.past ? 1 : 0, 1 - Math.exp(-dt * 6)); }
       fake(this.echoG, kar('yanki', s.echo && s.echoAt(), 0.3, 0.7), 3); fake(this.shadeG, dur(kar('golge', s.shade, 1.3, 1.1), s.shade), 7); fake(this.nefsG, dur(kar('nefs', s.nefs && { ...s.nefs, s: 'free' }, 1.5, 1.3), s.nefs), 11); kar('kov', s.well.on ? s.well : null, 1.7, 0.5); const f = s.fish; kar('balik', f.on ? { x: f.x, y: this.L.chase.y } : null, 1.5, s.belly ? 0.01 : 1.9); }
     if (s.nefs && !s.dead && Math.random() < dt * 16 * s.nefs.big) this.burst('smoke', s.nefs.x, s.nefs.y - 14 * s.nefs.big, 1, { v: 12, r: 3 * s.nefs.big, life: 1.2, w: 12 * s.nefs.big });
     devAdim(this, dt, T, (x) => groundY(this.L.pts, x));
@@ -384,6 +386,7 @@ export class Renderer {
     if (inLoop && this.sh2 < 1 && s.p.x < this.L.end) { const k = this.sh2, a = clamp((s.p.x - lp.x0 + 260) / 160, 0, 1); c.save(); if (s.loops) c.globalAlpha = 0.62 * (1 - k * 0.5); else c.globalAlpha = 0.62 * a; c.translate(165 * (1 - k) ** 2, 0); this.girl.draw(c, s, inkS, inkS); c.restore(); }
     this.gems(c, x0, x1, inkS, T); sahneArka(this, c, x0, x1, inkS, T, past);
     // yankı ışıktan, peşten gelen dumandandır
+    elCiz(this, c, x0, x1, inkS, T);
     const EB = this.bel?.yanki; if (EB?.o && this.echoG.q && !past) { const e = EB.o, k = ease3(EB.a); c.save(); c.globalAlpha = 0.34 * k; lantern(c, e.x, e.y - 18, 40, '214,226,255'); c.restore(); c.save(); c.globalAlpha = 0.85 * k; this.echoG.draw(c, { p: { x: e.x, y: e.y }, dead: 0 }, css(mix(sun, [255, 255, 255], 0.4)), css(sun)); c.restore(); }
     const SB = this.bel?.golge; if (SB?.o && this.shadeG.q) { c.save(); c.globalAlpha = 0.9 * ease3(SB.a); this.shadeG.draw(c, { p: { x: SB.o.x, y: SB.o.y }, dead: 0 }, '#000', '#1a0405'); c.restore(); }
     if (this.iz && this.izG.q && this.izk > 0.02 && !past) { c.save(); c.globalAlpha = 0.88 * this.izk; this.izG.draw(c, { p: { x: this.iz.x, y: this.iz.y, low: s.p.low }, dead: 0 }, '#000', '#150305'); c.restore(); }
@@ -620,7 +623,7 @@ export class Renderer {
   }
   // Avcı: uyur, uyanır, atılır, yakalanır, yorulur
   hunterDraw(c, x0, x1, ink, pal, T, h) {
-    if (!h || !h.hv || h.x < x0 - 200 || h.x > x1 + 200) return; const e = this.eks?.h === h ? this.eks : null; c.save(); acikta(c, this.s, e ? e.x : h.vx9 ?? h.x, 110); this.postu(c, h.hv, e ? e.x : h.vx9 ?? h.x, h.y - (e ? 0 : h.hz || 0), h.f * (h.cev ? Math.max(0.34, Math.abs(1 - 2 * h.cev)) : 1), ink, pal, T, h.yat > 0.6 && !(h.duy > 0.3) ? 0 : 1); c.restore();
+    if (!h || !h.hv || h.x < x0 - 200 || h.x > x1 + 200 || (h.ozel === 2 && (this.elH || 0) < 0.02)) return; const e = this.eks?.h === h ? this.eks : null; c.save(); if (h.ozel === 2) c.globalAlpha *= this.elH; acikta(c, this.s, e ? e.x : h.vx9 ?? h.x, 110); this.postu(c, h.hv, e ? e.x : h.vx9 ?? h.x, h.y - (e ? 0 : h.hz || 0), h.f * (h.cev ? Math.max(0.34, Math.abs(1 - 2 * h.cev)) : 1), ink, pal, T, h.yat > 0.6 && !(h.duy > 0.3) ? 0 : 1); c.restore();
     if (!e && h.hz > 1) { c.save(); c.globalAlpha *= 0.5 * (1 - h.hz / 44); c.fillStyle = ink; c.beginPath(); c.ellipse(h.x, h.y - 0.6, 33 - h.hz * 0.3, 2.4, 0, 0, TAU); c.fill(); c.restore(); }
     if (h.yor > 0.4 && h.st === 'av' && Math.random() < 0.09 * h.yor) this.burst('breath', h.x + h.f * 46, h.y - 36, 2, { v: 22, r: 0.8, life: 0.9 });
     if (h.yat > 0.8 && Math.random() < 0.02) this.burst('breath', h.x + h.f * 43, h.y - 10, 2, { v: 8, r: 0.6, life: 1.4 });
@@ -633,7 +636,7 @@ export class Renderer {
   // Hayvanların bedeni: sokulur, çöker, son adımda sıçrar. Yürüyüş gerçek yoldan hesaplanır, ayak kaymaz
   hayvanlar(dt, T) {
     const s = this.s, p = s.p; if (!s.dead) this.eks = null; const e = this.eks;
-    for (const h of s.hunters) {
+    for (const h of s.hunters) { if (h.st === 'gitti') continue;
       const hv = (h.hv ||= new Hayvan('sirtlan')); if (h.yat === undefined) h.yat = h.st === 'uyku' ? 1 : 0; const lie = (h.st === 'uyku' && (h.duy || 0) < 0.75) || (h.st === 'kapan' && h.t > 3) || (h.st === 'ozgur' && h.t < 1.4); h.yat = lerp(h.yat, lie ? 1 - 0.3 * (h.duy || 0) : 0, 1 - Math.exp(-dt * (lie ? 3 : 7))); if (Math.abs(h.x - p.x) > 1600) continue;
       { // gövde duvara sığar: burnu ya da sağrısı dayanınca geri durur
         const X = e?.h === h ? e.x : h.x, on = bosluk(s, X, h.y, h.f, 58), ar = bosluk(s, X, h.y, -h.f, 40), it = on < 58 ? -(58 - on) : ar < 40 ? Math.min(40 - ar, on - 58 + 0) : 0; h.it = lerp(h.it || 0, clamp(it, -46, 46) * h.f, 1 - Math.exp(-dt * 10)); h.vx9 = h.x + h.it; }

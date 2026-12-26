@@ -191,4 +191,12 @@ export const SOZ = {
   "Su dünde kalmış. Nefesim bende.": [445.488, 2.76, "ic"],
   "Taşlar dipte kaldı. Ben çıktım.": [448.348, 2.666, "ic"],
   "Duvarda bile soluklanacak yer hazırmış.": [451.114, 2.507, "ic"],
+  "Kapıyı biri açtı. Kimse yoktu.": [453.721, 2.56, "ic"],
+  "Yukarıdan biri onu çağırdı.": [456.381, 1.84, "ic"],
+  "Basamağım yukarıdan indi.": [458.321, 1.82, "ic"],
+  "Aşağıdaki benim. O gün.": [460.241, 2.14, "ic"],
+  "O kolu çeken benmişim.": [462.481, 1.68, "ic"],
+  "Basamağı indiren de benmişim.": [464.261, 2.04, "ic"],
+  "Başını kaldırdı. Beni görmedi.": [466.401, 2.54, "ic"],
+  "Peki benim kapımı kim açtı?": [469.041, 2.16, "ic"],
 };

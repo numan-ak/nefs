@@ -8,6 +8,7 @@ import { yukBas, yukAdim, yukHiz, yukGirdi } from './yuk.js';
 import { yuzBas, yuzAdim, yuzVar } from './yuz.js';
 import { avcilar, tikirti } from './avci.js';
 import { yutBas, yutAdim } from './yut.js';
+import { elBas, elAdim } from './el.js';
 import { ezBas, ezAdim, ezTokmak } from './ezil.js';
 
 export const K = {
@@ -72,7 +73,7 @@ export class Sim {
     this.scales = this.L.scales.map((q) => { const m = (s) => ({ x: s.x, w: s.w, y: q.y, h: 10, dy: 0, look: 'pan', plat: true }); return { ...q, d: 0, A: m(q.a), B: m(q.b) }; });
     this.slabs = this.L.slabs.map((s) => ({ ...s, look: 'slab', t: undefined, age: 0, gone: 0 })); this.dooms = this.L.dooms.map((d) => ({ ...d, on: 0, cy: d.y - 420 })); this.vex = 0; this.said = new Set(); this.lamp = 0; this.lampT = 0; this.well = { st: 0, t: 0, x: this.L.well.x - 640, on: false };
     this.ezen = null; this.rec = null; this.echo = null; this.driven = false; this.trail = null; this.shade = null; this.nefs = null; this.whole = this.L.stalks.some((q) => q.son && this.p.x > q.c);
-    canliBas(this); damlaBas(this); yuvaBas(this); sahneBas(this); yukBas(this); yuzBas(this); this.ropes = this.L.ropes.map((r) => ({ ...r, th: 0, om: 0 }));
+    elBas(this); canliBas(this); damlaBas(this); yuvaBas(this); sahneBas(this); yukBas(this); yuzBas(this); this.ropes = this.L.ropes.map((r) => ({ ...r, th: 0, om: 0 }));
     this.finale = 0; this.finaleHeld = 0;
     this.san = null; this.sur = null; this.nur = 0; this.sabah = cp >= 0 && at.x > this.L.gece.son; this.gok = { st: 'bekle', t: 0, i: -1, k: 0 }; this.belly = null; this.yut = null; this.loops = 0; this.loopOpen = cp >= 0 && at.x > this.L.loop.x0 + this.L.loop.len; this.far = -1e9;
   }
@@ -95,7 +96,7 @@ export class Sim {
       if (g.k >= 1) { const i = g.i; g.st = i === 2 ? 'gece' : 'bekle'; g.t = 0; this.emit('sky', { from: i, to: -1 }); }
     } else if (g.st === 'gece' && g.t > 6.5) { g.st = 'cizgi'; this.emit('sky', { from: -1, to: 3 }); }
   }
-  active(o) { if (o.damla !== undefined) return damlaVar(this, o); if (o.yuz !== undefined) return yuzVar(this, o); if (o.sira !== undefined) return this.past && this.kpr > o.sira; if (o.duvar) return !this.flags.duvar; if (o.agac !== undefined) return agacVar(this, o); if (o.nur) return this.nur > 0.3; if (o.light !== undefined) return this.skyPhase().i === o.light; return !o.t || (o.t === 'past') === this.past; }
+  active(o) { if (o.cur) return !this.flags[o.cur]; if (o.damla !== undefined) return damlaVar(this, o); if (o.yuz !== undefined) return yuzVar(this, o); if (o.sira !== undefined) return this.past && this.kpr > o.sira; if (o.duvar) return !this.flags.duvar; if (o.agac !== undefined) return agacVar(this, o); if (o.nur) return this.nur > 0.3; if (o.light !== undefined) return this.skyPhase().i === o.light; return !o.t || (o.t === 'past') === this.past; }
   waterAt(x, y) {
     for (const w of this.L.waters) if (x > w.x0 && x < w.x1 && w.cur < w.floor - 0.5 && y > w.cur && y <= w.floor + 2) return w;
     return null;
@@ -728,7 +729,7 @@ export class Sim {
     }
     // kapan ve avcı
     for (const c of this.crates) if (c.trap && c.open && p.ride === c && Math.abs(c.x + c.w / 2 - p.x) < 9) { c.open = false; this.die('trap'); }
-    avcilar(this, dt); if (this.dead) return;
+    avcilar(this, dt); if (this.dead) return; elAdim(this, dt); if (this.dead) return;
     // geçmişte ağlayan çocuk: yanında durmak yeter
     for (const q of this.cares) if (q.kind === 'cocuk' && !this.cared.has(q.i)) { q.k = this.past && Math.abs(p.x - q.x) < 46 && Math.abs(p.vx) < 8 && Math.abs(p.y - q.y) < 10 ? q.k + dt : Math.max(0, q.k - dt); if (q.k > 2.4) { this.cared.add(q.i); this.emit('cared', { kind: q.kind, x: q.x, i: q.i }); } }
     this.doom = !p.ground && p.state === 'free' && !p.swim && p.vy > 130 && (L.spikes.some((q) => p.x > q.x0 && p.x < q.x1 && p.y > q.y - 215 && p.y < q.y) || this.floorUnder(p.x, p.y) - p.y + (p.vy * p.vy) / (2 * K.G) > 185) && !this.waterAt?.(p.x, this.floorUnder(p.x, p.y) - 4);

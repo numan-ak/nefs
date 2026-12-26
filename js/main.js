@@ -22,18 +22,20 @@ const keep = () => store.set(sv);
 dilSec(ilkDil(sv.dil));
 const L = buildLevel(), maxCp = L.checkpoints.length - 1;
 const okCp = (v) => (Number.isInteger(v) ? Math.max(-1, Math.min(maxCp, v)) : -1);
-{ const C0 = L.checkpoints.filter((q) => !q.yeni); // eski kayıtlar: odalar değişti, bölümün başından sürer
-  const E = '1112222222222233333344444555555566666666666666777777888889999999991010101010101010101010'; if (sv.v === 2) { const F = [1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6,6,6,7,7,7,7,7,7,8,8,8,8,9,9,9,9,9,9,9,9,10,10,10,10,10,10,10,10,10,10,10,10], at = (i) => (i >= 0 ? C0.findIndex((q) => q.ch === (F[i] || 10)) : i); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 3; } else if (sv.v !== 3 && sv.v !== 4 && sv.v !== 5 && sv.v !== 6 && sv.v !== 7 && sv.v !== 8) { const at = (i) => { if (!(i >= 0)) return i; const s = i < 65 ? +E[i] : 10, c = C0.findIndex((q) => q.ch === s); return c; }; sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 3; }
+{ // 26.12: iki yeni oda, iki yeni kayıt noktası
+  if (sv.v === 8) { const E8 = L.checkpoints.filter((q) => !q.y9), at = (n) => (n >= 0 ? E8[Math.min(n, E8.length - 1)].i : n); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 9; }
+  const C0 = L.checkpoints.filter((q) => !q.yeni); // eski kayıtlar: odalar değişti, bölümün başından sürer
+  const E = '1112222222222233333344444555555566666666666666777777888889999999991010101010101010101010'; if (sv.v === 2) { const F = [1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6,6,6,7,7,7,7,7,7,8,8,8,8,9,9,9,9,9,9,9,9,10,10,10,10,10,10,10,10,10,10,10,10], at = (i) => (i >= 0 ? C0.findIndex((q) => q.ch === (F[i] || 10)) : i); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 3; } else if (sv.v !== 3 && sv.v !== 4 && sv.v !== 5 && sv.v !== 6 && sv.v !== 7 && sv.v !== 9) { const at = (i) => { if (!(i >= 0)) return i; const s = i < 65 ? +E[i] : 10, c = C0.findIndex((q) => q.ch === s); return c; }; sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 3; }
   // 25.12: dört yeni oda, dört yeni kayıt noktası
   if (sv.v === 3) { const F = '111222222222223333333344444555555666666666666666777777888899999999000000000000000', at = (i) => (i >= 0 ? C0.findIndex((q) => q.ch === (F[i] ? +F[i] || 10 : 10)) : i); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 4; }
   if (sv.v === 4) { const i = C0.findIndex((q) => q.x > L.marks.mound - 40 && q.x < L.marks.mound + 80), at = (n) => (n >= i ? n + 1 : n); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 5; }
   if (sv.v === 5) { const i = C0.findIndex((q) => Math.abs(q.x - L.marks.ada2) < 4), at = (n) => (n >= i ? n + 1 : n); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 6; }
   if (sv.v === 6) { const i = C0.findIndex((q) => Math.abs(q.x - L.marks.damlaCp) < 4), at = (n) => (n >= i ? n + 1 : n); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 7; }
-  if (sv.v === 7) { const at = (n) => (n >= 0 ? C0[Math.min(n, C0.length - 1)].i : n); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 8; } }
+  if (sv.v === 7) { const at = (n) => (n >= 0 ? C0[Math.min(n, C0.length - 1)].i : n); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 9; } }
 sv.cp = okCp(sv.cp); sv.best = Math.max(sv.cp, okCp(sv.best));
 let evT = 0, vexT = 0, titleT = 0, stT = 0, hideFade = 0, hold1 = 0, sim, mode = 'title', acc = 0, last = 0, T = 0, epi = null, visit = 0, agir = 0, epiGec = null;
 const kare = []; // son karelerin süreleri: ortancaya bakılır, tek takılma çözünürlüğü düşürmez
-const newSim = (cp) => { sim = new Sim(buildLevel(), { cp, memories: sv.mem.filter((m) => m >= 0 && m < 5), longBreath: sv.long, cared: sv.cared, called: sv.called }); return sim; };
+const newSim = (cp) => { const L9 = buildLevel(); L9.izim = sv.izim; sim = new Sim(L9, { cp, memories: sv.mem.filter((m) => m >= 0 && m < 5), longBreath: sv.long, cared: sv.cared, called: sv.called }); return sim; };
 newSim(sv.cp);
 const R = new Renderer($('#c'), sim), au = new Audio(), inp = new Input($('#ui'));
 R.q = sv.q ? Math.min(1, sv.q * 1.08) : matchMedia('(pointer: coarse)').matches ? 0.88 : 1; R.resize();
@@ -56,7 +58,7 @@ const flow = (dt) => { focus += ((sv.wait && (cur || hear > clk + 0.4) ? 0.68 : 
 // Vuruş anında zaman kısa süre ağırlaşır
 const hush = () => (sim.dead ? (sim.dead < 0.3 ? 0.42 : 0.92) : 1);
 const seen = new Set(), once = (k, m, ms) => { if (!seen.has(k)) { seen.add(k); think(m, ms); } };
-setTimeout(() => fetch('snd/soz.mp3?v=27').catch(() => {}), 600); // ilk cümle hazır olsun
+setTimeout(() => fetch('snd/soz.mp3?v=28').catch(() => {}), 600); // ilk cümle hazır olsun
 // Nefes tutulunca su çekilir, bırakılınca geri dolar; içinde yüzülen sularda tersi olur
 const suSesi = (tut) => { const w = L.waters.find((q) => !q.her && sim.p.x > q.x0 - 260 && sim.p.x < q.x1 + 260 && Math.abs((q.top ?? 0) - sim.p.y) < 420); if (w) au.can(tut !== !!w.inv ? 'cekil' : 'dolar', 0.55, { at: 0.1, bus: au.air }); };
 const buzz = (p) => { if (inp.isTouch && !sv.calm) navigator.vibrate?.(p); };
@@ -249,6 +251,14 @@ function onEvent(e) {
     case 'slide': au.smp('cakil', 0.26, { rate: 0.7 }); break;
     case 'sikisti': au.can('carp', 0.55, { rate: 1.2 }); au.creak(); au.smp(e.tas ? 'tas' : 'kalas', 0.5, { at: 0.05, rate: 0.8 }); R.shake = 2.5; buzz(24); R.burst('dust', e.x, e.y - 10, 8, { v: 50, w: 26, r: 2.2 }); if (!e.tas) R.burst('chip', e.x, e.y - 30, 7, { v: 80, w: 22, life: 1.1 }); break;
     case 'kulak': au.can('aslan', 0.12, { rate: 1.25, lp: 900 }); break;
+    // Yukarıdaki: ilkinde sesi duyarsın, sonuncusunda sesi sen çıkarırsın
+    case 'elkol': au.lever(); setTimeout(() => au.creak(), 260); R.burst('dust', e.x, p.y - 150, 8, { v: 14, w: 26, r: 1.8, life: 1.6, spread: 5 }); break;
+    case 'elvur': au.thud(0.8); au.can('kalas', 0.4, { rate: 0.8 }); R.shake = Math.max(R.shake, 2.4); R.burst('dust', e.x, e.y + 14, 12, { v: 20, w: 46, r: 2, life: 1.8, spread: 5 }); break;
+    case 'cokus': au.can('yikim', 0.8); au.smp('dal', 0.6, { rate: 0.7 }); au.roar(0.6); R.shake = 7; buzz([40, 30, 70]); R.burst('chip', e.x, e.y, 22, { v: 150, w: 60, r: 2, spread: 3 }); R.burst('dust', e.x, e.y, 16, { v: 70, w: 60, r: 3, spread: 3 }); setTimeout(() => au.thud(0.35), 900); break;
+    case 'elyit': au.whisper(); au.duck(0.2, 1.6); R.shake = 4; break;
+    case 'izim': sv.izim = e.kay; keep(); break;
+    case 'elsoz': setTimeout(() => once('el1' + e.n, ['Kapıyı biri açtı. Kimse yoktu.', 'Yukarıdan biri onu çağırdı.', 'Basamağım yukarıdan indi.'][e.n - 1]), [1500, 900, 700][e.n - 1]); break;
+    case 'elsoz2': once('el2' + e.n, ['Aşağıdaki benim. O gün.', 'O kolu çeken benmişim.', 'Başını kaldırdı. Beni görmedi.', 'Basamağı indiren de benmişim.', 'Peki benim kapımı kim açtı?'][e.n - 1]); if (e.n === 1) { au.smp('derinvur', 0.3, { rate: 0.5 }); au.duck(0.5, 1.2); } break;
     case 'hirla': au.can('aslan', 0.34 * e.k, { rate: 0.74, lp: 620 }); au.smp('derinvur', 0.22 * e.k, { rate: 0.5 }); buzz(18); break;
     case 'kokla': au.can('soluk', 0.4, { rate: 0.7, lp: 1500 }); break;
     case 'atla': au.roar(0.75); buzz(26); R.burst('dust', e.x - e.f * 30, sim.hunter.y, 9, { v: 70, w: 24, r: 2.6, spread: 2.6 }); break;

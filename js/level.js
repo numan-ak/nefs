@@ -1,3 +1,4 @@
+import { O as EL } from './el.js';
 // Her kazığın yeri bellidir: çizen de saplayan da aynı kazığı görür
 export function kaziklar(z) {
   if (z.k) return z.k; const K = [], R = (n) => { const v = Math.sin((z.x0 + n * 37.7) * 12.9898) * 43758.5453; return v - Math.floor(v); }; let x = z.x0 + 7, n = 0;
@@ -14,6 +15,7 @@ class Builder {
 }
 
 export function buildLevel() {
+  const elAv = []; // iki yarının canavarı, öteki avcılardan sonra listeye girer
   const L = {
     pts: null, solids: [], crates: [], waters: [], chains: [], balls: [], hammers: [],
     spikes: [], checkpoints: [], chase: null, lurker: null, memories: [], decor: [],
@@ -131,6 +133,16 @@ export function buildLevel() {
   // Alçak geçit: eğilmeyen geçemez
   room('alcak', 'Alçak kapı', '', ['Taş, senin boyundan alçak.', 'Kapı büyümeyecek.', 'Aşağı yönünü basılı tut, eğil ve öyle yürü.']);
   L.hints.push({ x0: b.x + 40, x1: b.x + 190, kind: 'egil' }); solid(b.x + 170, b.y - 422, 210, 399, { look: 'block' }); L.marks.alcakR = b.x + 400; b.flat(480); cp(-60);
+  // Yukarıdaki: görünmeyen biri üç kez yardım eder. Aynı oda yolun sonunda yukarıdan yeniden geçilir
+  const elOda = (no, x, y) => { // x: başlangıç, y: aşağıdaki zemin
+    const g = y - EL.kat, id = 'el' + no, S = (a, z, o = {}) => solid(x + a, g, z - a, 12, { look: 'ledge2', ...o });
+    S(no === 1 ? -110 : 0, 620); if (no === 1) S(620, 800); else S(620, 800, { t: 'past' }); S(800, EL.delik[0]); S(EL.delik[1], no === 1 ? 1440 : EL.son);
+    solid(x + EL.kapi - 4, g + 12, 34, EL.kat - 90, { look: 'block' }); L.gates.push({ x: x + EL.kapi, y: y - 78, w: 26, h: 78, ids: [id], look: 'gate' });
+    solid(x + EL.cur[0] - 4, y, EL.cur[1] - EL.cur[0] + 8, 8, { look: 'plank', cur: 'cur' + no }); L.levers.push({ x: x + EL.kol, y: g, id });
+    crate(x + (no === 1 ? 1238 : 1110), g); L.crates.at(-1).el = no; elAv.push({ x: x + EL.av, y, x0: x + 420, x1: x + 1200, ozel: no }); L['el' + no] = { x, y: no === 1 ? y : g, kapi: EL.son + 190 };
+  };
+  room('el1', 'Biri', '', ['Kapının bu yanında kol yok.', 'Yardım isteyecek kimse görünmüyor. Biraz bekle.', 'Kapının önünde dur. Uyanınca olduğun yerde kal. Yukarıdan düşeni duvara tırmanmak için kullan.']);
+  elOda(1, b.x, b.y); b.flat(EL.cur[0]).step(260).flat(EL.cur[1] - EL.cur[0]).step(-260).flat(EL.duvar - EL.cur[1]).step(-116); L.marks.el1R = b.x + 130; b.flat(330).slope(240, 116).flat(200); L.checkpoints.push({ x: b.x - 60, y: b.y, yeni: true, y9: true });
   // Batık ağırlık: sandık yalnız geçmişte dibe iner
   room('drop', 'Yukarıdan gelen', '', ['Ses çıkaran şeyin altında durma.', 'Düşen şey artık senin basamağın.', 'Gıcırtıyı duyunca geri çekil. Düşen sandığı duvara it ve tırman.']);
   e = b.x; crate(e + 170, b.y - 190); Object.assign(L.crates.at(-1), { hung: true, trip: e + 158 }); L.marks.dropC = L.crates.length - 1; solid(e + 60, b.y - 262, 300, 14, { look: 'beam' });
@@ -452,6 +464,9 @@ export function buildLevel() {
   room('golge3', 'Karşı karşıya', '', ['Artık arkanda değil. Sen ne yapıyorsan onu yapıyor.', 'İkiniz de dik durdukça bu yol geçilmez.', 'Eğil ve eğilmeyi bırakmadan ona doğru yürü.']);
   e = b.x; b.flat(720); L.marks.golge3R = b.x; L.stalks.push({ x0: e, x1: b.x, son: true, c: e + 330 });
   b.flat(260); cp(-120);
+  // Yukarıdaki, bu kez sensin
+  room('el2', 'O gün', '', ['Nefesini tut ve aşağı bak. Orada yürüyeni tanıyorsun.', 'Dün yalnız nefesini tutarken akıyor. O gün sana ne olduysa, bugün senin elinden olacak.', 'Kolu çek. Nefesini tutup boşluğun üstünden geç, canavar ayak sesine gelir. Onu çürük kalasların üstüne çağır. Sandığı delikten aşağı it. Sonra kendi kapının önünde bekle.']);
+  { const Y = b.y; elOda(2, b.x, Y + EL.kat); L.levers.at(-1).on = false; b.step(EL.kat).flat(EL.cur[0]).step(260).flat(EL.cur[1] - EL.cur[0]).step(-260).flat(EL.duvar - EL.cur[1]).step(-116).flat(EL.son - EL.duvar).step(116 - EL.kat).flat(190); door(b.x, ['el3']); L.marks.el2R = b.x + 40; b.flat(330); L.checkpoints.push({ x: b.x - 120, y: b.y, yeni: true, y9: true }); }
   // Damlalar: batanlardan sonra kalan soru. Işık onu taşıyanın mıdır?
   room('damla', 'Damlalar', '', ['Damlanın altında duranın damlası düşer. Son damladan öteye ışık yok.', 'Hepsinin içinde aynı güneş var. O güneş nerede?', 'Uçurumun başında dur. Başını kaldır ve bak.']);
   whisper(-70, 'Birini tut! Güneş senin olur!', 80);
@@ -526,7 +541,7 @@ export function buildLevel() {
   decor('goat', e + 470, ey - 960);
   b.flat(60).step(-10).flat(1400);
   L.end = b.x - 1300;
-  L.pts = b.pts;
+  L.pts = b.pts; L.hunters.push(...elAv);
   // Günde beş kere gelen çağrı: yolun beş yerinde duyulur
   L.calls = [[L.marks.bridge2 + 760, 320], [L.marks.load1 - 250, 210], [L.marks.echo1 - 420, 300], [L.marks.wish1 - 460, 300], [L.marks.stairs - 240, 230]].map(([x, w]) => ({ x0: x, x1: x + w }));
 
@@ -544,7 +559,7 @@ export function buildLevel() {
     ['ev', 'Sıcak ev', 'Nefesini tutup duvarlara bak.', 'Gıcırdayan kirişin altında durma. Sağdaki kapıdan çık.'], ['alkis', 'Alkış', 'Alkış ne kadar uzarsa gölgen o kadar büyür.', 'Alkış kesilince sahneden sağa in ve koş. Uzaklaştıkça küçülür.'],
   ]) L.rooms.push({ x0: L.marks[id] - 200, id, name, h });
   // Bulmacanın bütün parçaları aynı karede görünsün diye kameranın geri çekildiği yerler
-  const M = L.marks; L.views.push({ x0: M.ev + 150, x1: M.ev + 640, z: 0.92, dy: -34 }, { x0: M.sal + 420, x1: M.salR + 40, z: 0.84, dy: -10 }, { x0: M.yuz - 170, x1: M.yuzR + 120, z: 0.86, dy: -24 }, { x0: M.sinek + 60, x1: M.sinekR - 40, z: 0.7, dy: -34 }, { x0: M.tohum + 40, x1: M.tohumR, z: 0.74, dy: -52 }, { x0: M.alkis + 200, x1: M.alkis + 800, z: 0.86, dy: -6 }, { x0: M.mercy - 60, x1: M.mercy + 560, z: 0.82, dy: 26 }, { x0: M.deve + 220, x1: M.deveR - 60, z: 0.86, dy: -16 }, { x0: M.kursu + 120, x1: M.kursuR, z: 0.66, dy: -30 }, { x0: M.arzu + 100, x1: M.arzuR, z: 0.9, dy: 0 }, { x0: -5600, x1: -4000, z: 0.98, dy: 8 }, { x0: M.asans - 40, x1: M.asansR + 160, z: 0.74, dy: -36 }, { x0: M.yem - 20, x1: M.yemR, z: 0.76, dy: 0 }, { x0: M.winch - 60, x1: M.winchR + 40, z: 0.74, dy: -10 }, { x0: M.golge1 - 420, x1: M.golge1R + 20, z: 0.8, dy: -14 }, { x0: M.golge2 - 100, x1: M.golge2R, z: 0.74, dy: 0 }, { x0: M.golge3 - 60, x1: M.golge3R, z: 0.86, dy: 0 }, { x0: M.damla - 150, x1: M.damlaR + 60, z: 0.82, dy: -42 }, { x0: M.kapan - 20, x1: M.kapanR, z: 0.84, dy: 0 }, { x0: M.ladder - 20, x1: M.ladderR + 40, z: 0.76, dy: -60 }, { x0: M.climb1 + 20, x1: M.climb1R + 40, z: 0.86, dy: -34 }, { x0: M.swing1 - 60, x1: M.swing1R + 30, z: 0.84, dy: -6 }, { x0: M.swing2 - 60, x1: M.swing2R + 30, z: 0.78, dy: -6 }, { x0: M.esik - 40, x1: M.esikR + 20, z: 0.86, dy: 0 }, { x0: M.late - 40, x1: M.lateR + 10, z: 0.8, dy: 0 }, { x0: M.load2 + 120, x1: M.load2R + 20, z: 0.9, dy: 0 });
+  const M = L.marks; L.views.push({ x0: M.el1 - 40, x1: M.el1 + 1430, z: 0.74, dy: -44 }, { x0: M.el2 - 60, x1: M.el2 + 1620, z: 0.74, dy: 58 }, { x0: M.ev + 150, x1: M.ev + 640, z: 0.92, dy: -34 }, { x0: M.sal + 420, x1: M.salR + 40, z: 0.84, dy: -10 }, { x0: M.yuz - 170, x1: M.yuzR + 120, z: 0.86, dy: -24 }, { x0: M.sinek + 60, x1: M.sinekR - 40, z: 0.7, dy: -34 }, { x0: M.tohum + 40, x1: M.tohumR, z: 0.74, dy: -52 }, { x0: M.alkis + 200, x1: M.alkis + 800, z: 0.86, dy: -6 }, { x0: M.mercy - 60, x1: M.mercy + 560, z: 0.82, dy: 26 }, { x0: M.deve + 220, x1: M.deveR - 60, z: 0.86, dy: -16 }, { x0: M.kursu + 120, x1: M.kursuR, z: 0.66, dy: -30 }, { x0: M.arzu + 100, x1: M.arzuR, z: 0.9, dy: 0 }, { x0: -5600, x1: -4000, z: 0.98, dy: 8 }, { x0: M.asans - 40, x1: M.asansR + 160, z: 0.74, dy: -36 }, { x0: M.yem - 20, x1: M.yemR, z: 0.76, dy: 0 }, { x0: M.winch - 60, x1: M.winchR + 40, z: 0.74, dy: -10 }, { x0: M.golge1 - 420, x1: M.golge1R + 20, z: 0.8, dy: -14 }, { x0: M.golge2 - 100, x1: M.golge2R, z: 0.74, dy: 0 }, { x0: M.golge3 - 60, x1: M.golge3R, z: 0.86, dy: 0 }, { x0: M.damla - 150, x1: M.damlaR + 60, z: 0.82, dy: -42 }, { x0: M.kapan - 20, x1: M.kapanR, z: 0.84, dy: 0 }, { x0: M.ladder - 20, x1: M.ladderR + 40, z: 0.76, dy: -60 }, { x0: M.climb1 + 20, x1: M.climb1R + 40, z: 0.86, dy: -34 }, { x0: M.swing1 - 60, x1: M.swing1R + 30, z: 0.84, dy: -6 }, { x0: M.swing2 - 60, x1: M.swing2R + 30, z: 0.78, dy: -6 }, { x0: M.esik - 40, x1: M.esikR + 20, z: 0.86, dy: 0 }, { x0: M.late - 40, x1: M.lateR + 10, z: 0.8, dy: 0 }, { x0: M.load2 + 120, x1: M.load2R + 20, z: 0.9, dy: 0 });
   // Yol boyunca kurulmuş sofralar: nereye varsa biri ondan önce hazırlamıştır
   L.sofralar = [[M.isle + 520, 'Burada da ekmek sıcak.'], [M.bridge2 + 800, 0], [M.gulleR + 105, 0], [M.lure + 1300, 'Yine benden önce kurulmuş.'], [M.echo1 + 250, 0], [M.echo2 + 330, 0], [M.swing2R + 70, 0], [M.wish1 + 60, 0], [M.ladderR + 170, 'Aç kaldığım hiçbir yer olmamış.'], [M.wish2 + 420, 0], [M.swim1R + 90, 0], [M.deepR + 210, 'Beni bekliyormuş.']].map(([x, text]) => ({ x, y: groundY(b.pts, x), text }));
   // Aslan: kuyuya gelmeden çok önce uzakta görünür, sen durunca o da durur
