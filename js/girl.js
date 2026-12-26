@@ -1,5 +1,6 @@
 import { yukPoz } from './yuk.js';
 import { an } from './hareket.js';
+import { Govde } from './govde.js';
 // Kızın prosedürel animasyonu. İskelet üç boyutludur (x ileri, y aşağı, z yana), gövde gerçekten döner;
 // ışık, siluetin kendisinden çıkarılan kenar ve biçim gölgesiyle verilir.
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -41,7 +42,7 @@ class Chain {
 export class Girl {
   constructor() {
     this.scarf = new Chain(8, 3.3); this.braid = new Chain(5, 2.6);
-    this.ph = 0; this.face = 1; this.q = null; this.steps = 0; this.land = 0;
+    this.gv = new Govde(); this.ph = 0; this.face = 1; this.q = null; this.steps = 0; this.land = 0;
     this.yaw = REST; this.bz = { ch: 0, sh: 0, hd: 0, cheek: 0, lean: 0, dy: 0, j: 0 }; this.ht = 0; this.rt = 9; this.exert = 0; this.bph = 0; this.cph = 0; this.sk = 0; this.skv = 0;
   }
   // Hedef pozu hesapla: yerel uzay, ayak (0,0), yukarı negatif, +x yüz yönü
@@ -215,7 +216,7 @@ export class Girl {
     { // ıslaklık, uçurum, omuzdan bakış
       const w = s.waterAt ? s.waterAt(p.x, p.y) : null, de = w ? p.y - w.cur : 0; this.wet = clamp((this.wet || 0) + (p.swim || de > 16 ? 4 : de > 5 ? 0.5 : (this.yagis ? 0.05 : -0.06)) * dt, 0, p.swim || de > 5 ? 1 : this.yagis ? Math.max(0.35, this.wet || 0) : 1);
       const du = p.ground && p.state === 'free' && Math.abs(p.vx) < 5 && !p.ride && s.floorUnder ? (s.floorUnder(p.x + 9, p.y - 3) - p.y > 44 ? 1 : s.floorUnder(p.x - 9, p.y - 3) - p.y > 44 ? -1 : 0) : 0; this.uc = lerp(this.uc || 0, du * p.face, 1 - Math.exp(-dt * 6));
-      const ar = this.tx0 !== null && this.tx0 !== undefined && (this.tx0 - p.x) * p.face < 0 && this.fear > 0.12 && !p.low && p.state === 'free' && !s.dead, bak = ar && (Math.abs(p.vx) < 12 || (t + 0.4) % 2 < 0.72) ? 1 : 0; this.om = lerp(this.om || 0, bak, 1 - Math.exp(-dt * 13)); this.hy = this.om * 2.4 * (Math.cos(this.yaw) >= 0 ? 1 : -1);
+      const ar = this.tx0 !== null && this.tx0 !== undefined && (this.tx0 - p.x) * p.face < 0 && this.fear > 0.12 && !p.low && p.state === 'free' && !s.dead, bak = ar && (Math.abs(p.vx) < 12 || (t + 0.4) % 2 < 0.72) ? 1 : 0; this.om = lerp(this.om || 0, bak, 1 - Math.exp(-dt * 7));
     }
     this.nose = [5 + Math.sin(this.q ? this.q.lean : 0) * 13, -29.2 + (this.q ? (1 - Math.cos(this.q.lean)) * 12 + (this.q.hip + 15.5) : 0)];
     this.dt = dt; if (p.state === 'climb' && p.rope) this.dangle(p, dt); else this.hr = null;
@@ -223,11 +224,11 @@ export class Girl {
     this.idle = p.ground && Math.abs(p.vx) < 5 && p.state === 'free' && !s.past && !s.dead ? (this.idle || 0) + dt : 0;
     this.land = Math.max(0, this.land - dt);
     const old = this.ph;
-    const rn = clamp((Math.abs(p.vx) - 24) / 150, 0, 1); this.slope = lerp(this.slope || 0, p.ground ? clamp((p.sl || 0) * p.face, -1.6, 1.6) : 0, 1 - Math.exp(-dt * 14)); if (p.ground) this.ph += ((p.pull ? p.vx * p.face : Math.abs(p.vx)) * dt) / (p.pull && p.pull === s.gul ? 13 : p.push ? 25 : p.low ? 14 : lerp(26.5, 46, ease(clamp((Math.abs(p.vx) - 66) / 62, 0, 1))) * clamp(Math.abs(p.vx) / 58, 0.35, 1));
+    const rn = clamp((Math.abs(p.vx) - 24) / 150, 0, 1); this.slope = lerp(this.slope || 0, p.ground ? clamp((p.sl || 0) * p.face, -1.6, 1.6) : 0, 1 - Math.exp(-dt * 14)); if (p.ground) this.ph += ((p.pull ? p.vx * p.face : Math.abs(p.vx)) * dt) / (p.pull && p.pull === s.gul ? 13 : p.push ? 27 : p.low ? 14 : lerp(26.5, 46, ease(clamp((Math.abs(p.vx) - 66) / 62, 0, 1))) * clamp(Math.abs(p.vx) / 58, 0.35, 1));
     if (Math.floor(old * 2) !== Math.floor(this.ph * 2) && p.ground && p.state === 'free') this.steps++;
-    const g = yukPoz(s, this.pose(s, t), t); if (s.pro && s.pro.fener && !s.pro.al && !s.pro.gec && s.pro.dene <= 0 && !p.low) { g.h2 = [5.4 + (p.ground && Math.abs(p.vx) > 10 ? Math.sin(this.ph * TAU) * 0.8 : 0), -16 + Math.sin(this.ph * 2 * TAU) * 0.35]; g.z2 = -2.6; } g.z1 ??= 3; g.z2 ??= -3; g.fz ??= 1.5; g.roll ??= 0; g.ox ??= 0; if (p.ground && p.state === 'free' && !g.flat && Math.abs(this.slope || 0) > 0.03) for (const f of ['f1', 'f2', 'h1', 'h2']) if (g[f][1] > -11) g[f] = [g[f][0], g[f][1] + g[f][0] * this.slope]; if (p.state !== 'climb') this.gr = null;
+    if (!s.load && !s.dead) this.land = 0; const g = yukPoz(s, this.gv.poz(this, s, this.pose(s, t), dt, t), t); if (s.pro && s.pro.fener && !s.pro.al && !s.pro.gec && s.pro.dene <= 0 && !p.low) { g.h2 = [5.4 + (p.ground && Math.abs(p.vx) > 10 ? Math.sin(this.ph * TAU) * 0.8 : 0), -16 + Math.sin(this.ph * 2 * TAU) * 0.35]; g.z2 = -2.6; } g.z1 ??= 3; g.z2 ??= -3; g.fz ??= 1.5; g.roll ??= 0; g.ox ??= 0; if (p.ground && p.state === 'free' && !g.flat && Math.abs(this.slope || 0) > 0.03) for (const f of ['f1', 'f2', 'h1', 'h2']) if (g[f][1] > -11) g[f] = [g[f][0], g[f][1] + g[f][0] * this.slope]; if (p.state !== 'climb') this.gr = null;
     // gövde yarım turu omuzdan döner: önden geçerek
-    const skid = p.ground && p.state === 'free' && !p.swim && !p.pull && p.vx * p.face < -25; const tw = p.ground && p.state === 'free' && !p.pull && !p.push && !p.low ? Math.sin(this.ph * TAU) * 0.2 * rn : 0; const ty = (g.yaw === undefined ? tw : 0) + (g.yaw ?? (skid ? (p.vx > 0 ? REST : Math.PI - REST) : p.face > 0 ? REST : Math.PI - REST)); this.yaw += (ty - this.yaw) * (1 - Math.exp(-dt * (g.yaw === undefined ? 11 : 9))); this.face = Math.cos(this.yaw);
+    const skid = p.ground && p.state === 'free' && !p.swim && !p.pull && p.vx * p.face < -25; const tw = p.ground && p.state === 'free' && !p.pull && !p.push && !p.low ? Math.sin(this.ph * TAU) * 0.2 * rn : 0; const ty = (g.yaw === undefined ? tw : 0) + (g.yaw ?? (skid ? (p.vx > 0 ? REST : Math.PI - REST) : p.face > 0 ? REST : Math.PI - REST)); this.doner(ty, p, g, dt); this.face = Math.cos(this.yaw);
     this.skv += ((-Math.abs(p.vx) * 0.026 - this.sk) * 90 - this.skv * 9 - (this.ac || 0) * 0.05) * dt; this.sk = clamp(this.sk + this.skv * dt, -6 + 4 * (this.wet || 0), 5 - 3 * (this.wet || 0));
     if (!this.q || !this.qb) { this.qb = structuredClone(g); this.so = this.sv = this.tl = this.tv = 0; }
     const a = 1 - Math.exp(-dt * g.k), q = this.qb;
@@ -244,12 +245,19 @@ export class Girl {
   }
   // Ağırlık: gövde pozun peşinden yay gibi gelir. Yere basınca çöker, hızlanınca geride kalır, durunca öne taşar
   weight(p, g, dt, rn, q) {
-    const free = p.state === 'free' && !p.swim && !g.flat && !p.pull; if (!p.ground) this.lvy = p.vy; else if (this.air) this.sv += clamp((this.lvy || 0) * 0.34, 0, 150); if (this.air === false && !p.ground && p.vy < -100) this.sv -= 46; this.air = !p.ground;
+    const free = p.state === 'free' && !p.swim && !g.flat && !p.pull; if (!p.ground) this.lvy = p.vy; else if (this.air) this.sv += clamp((this.lvy || 0) * 0.1, 0, 44); this.air = !p.ground;
     if (this.steps !== this.st0) { if (this.steps) this.sv += 9 + 17 * rn + (p.load ? 14 : 0); this.st0 = this.steps; }
     const lag = free && p.ground ? clamp(-(this.ac || 0) * 0.00046, -0.3, 0.3) : 0, n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
     for (let i = 0; i < n; i++) { this.sv += (-this.so * 300 - this.sv * 19) * h; this.so += this.sv * h; this.tv += ((lag - this.tl) * 150 - this.tv * 13) * h; this.tl += this.tv * h; }
     this.so = clamp(this.so, -1.6, 6.5); const k = (this.fk = lerp(this.fk ?? 1, free ? 1 : 0, 1 - Math.exp(-dt * 16))), y = this.so * k, l = this.tl * k;
     this.q = { ...q, hip: Math.min(-5, q.hip + y), lean: q.lean + l + y * 0.028, head: q.head - l * 0.75 + y * 0.03, f1: q.f1, f2: q.f2, h1: [q.h1[0] + l * 9, q.h1[1] + y * 0.8], h2: [q.h2[0] + l * 9, q.h2[1] + y * 0.8] };
+  }
+  // Dönüş: baş ve omuz ayrı ağırlıklardır. İkisi de yavaş başlar, hızlanır, yumuşak durur; baş önce gider, boyun izin verdiği kadar
+  doner(ty, p, g, dt) {
+    const yan = Math.cos(ty) >= 0 ? 1 : -1, om = g.yaw === undefined ? this.om || 0 : 0, hedef = ty + om * 0.42 * yan, bak = (g.yaw === undefined && !p.pull && !g.flat ? (p.face > 0 ? REST : Math.PI - REST) : ty) + om * 1.48 * yan;
+    if (this.hw === undefined) { this.hw = this.yaw; this.hwv = this.yv = 0; } const n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n, W = g.yaw === undefined ? 16 : 13, B = 13;
+    for (let i = 0; i < n; i++) { this.yv += ((hedef - this.yaw) * W * W - this.yv * 1.8 * W) * h; this.yaw += this.yv * h; this.hwv += ((bak - this.hw) * B * B - this.hwv * 1.7 * B) * h; this.hw += this.hwv * h; }
+    const d = clamp(this.hw - this.yaw, -1.7, 1.7); this.hw = this.yaw + d; this.hy = d; this.egik = lerp(this.egik || 0, clamp(Math.abs(this.hwv) * 0.026, 0, 0.2), 1 - Math.exp(-dt * 16)); // dönerken çene hafifçe iner
   }
   gust(d, k) { for (const ch of [this.scarf, this.braid]) ch.p.forEach((q, i) => { q.px -= d * k * i * 0.9; q.py += k * i * 0.25; }); }
   // Asılı beden ellerinden sarkar: ipin peşinden gecikerek gelir, varınca biraz geçer
@@ -257,7 +265,7 @@ export class Girl {
   free(p) { return p.state === 'climb' && p.rope && p.rope.kind === 'rope' && !p.rope.wall && this.bt !== undefined; }
   tilt(p) { if (this.free(p)) return -this.bt; return p.state === 'climb' && p.rope ? -p.rope.th : this.q.rot * Math.sign(this.face || 1); }
   toWorld(p, x, y, z = 0) {
-    const r = this.tilt(p), c = Math.cos(r), s = Math.sin(r), fr = this.free(p), py = fr ? -p.rlen : p.state === 'climb' ? 0 : -13; if (fr) p = { ...p, x: p.rope.x + Math.sin(p.rope.th) * p.rr, y: p.rope.y0 + Math.cos(p.rope.th) * p.rr + p.rlen }; x += this.q.ox || 0; const X = x * Math.cos(this.yaw) - z * Math.sin(this.yaw), Y = y - py;
+    const r = this.tilt(p), c = Math.cos(r), s = Math.sin(r), fr = this.free(p), py = fr ? -p.rlen : p.state === 'climb' ? 0 : -13; if (fr) p = { ...p, x: p.rope.x + Math.sin(p.rope.th) * p.rr, y: p.rope.y0 + Math.cos(p.rope.th) * p.rr + p.rlen }; x += this.q.ox || 0; y += this.gv.oy; const X = x * Math.cos(this.yaw) - z * Math.sin(this.yaw), Y = y - py;
     return [p.x + X * c - Y * s, p.y + py + X * s + Y * c];
   }
   // ── Bez bebek: ölüm anında poz gevşer, gövde fiziğe bırakılır
@@ -329,7 +337,7 @@ export class Girl {
     if (s.dead && this.rd) { this.tail(ctx, red, ink); this.lit(ctx, this.rd[1].x, this.rd[1].y, light, 0.8, (c) => this.drawRag(c, ink, red, 1, light)); return; }
     const back = Math.sin(this.yaw) < -0.4; if (!back) this.tail(ctx, red, ink, light?.c);
     const b = this.bz, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), P = (x, y, z = 0) => [x * cy - z * sy, y], near = (z) => z * cy, lean = q.lean + b.lean, L = Math.sin(lean), C = Math.cos(lean), hy = q.hip + b.dy, nx = L * 10.5, ny = hy - C * 10.5, wide = (fx, z) => Math.hypot(fx * cy, z * sy), skin = light?.skin || ink, cloth = light?.cloth || ink, far = light?.far || ink;
-    const at = (c) => { const fr = this.free(p), pv = fr ? p.rlen : p.state === 'climb' ? 0 : 13; if (fr) c.translate(p.rope.x + Math.sin(p.rope.th) * p.rr + b.j, p.rope.y0 + Math.cos(p.rope.th) * p.rr); else c.translate(p.x + b.j, p.y - pv); c.rotate(this.tilt(p) + q.roll); c.translate((q.ox || 0) * cy, pv); };
+    const at = (c) => { const fr = this.free(p), pv = fr ? p.rlen : p.state === 'climb' ? 0 : 13; if (fr) c.translate(p.rope.x + Math.sin(p.rope.th) * p.rr + b.j, p.rope.y0 + Math.cos(p.rope.th) * p.rr); else c.translate(p.x + b.j, p.y - pv); c.rotate(this.tilt(p) + q.roll); c.translate((q.ox || 0) * cy, pv + this.gv.oy); };
     const arm = (h, z0, zh, col) => (c) => { at(c); const sx = nx - 0.2, sy2 = ny + 1.7 - b.sh, hx = h[0], [mx, my, ex, ey] = joint(sx, sy2, hx, h[1], 13.6, 1), S1 = P(sx, sy2, z0), M = P(mx, my, (z0 + zh) / 2 + Math.sign(z0) * 0.9), E = P(ex, ey, zh); c.fillStyle = col; bone(c, S1[0], S1[1], M[0], M[1], 1.5, 1.12); bone(c, M[0], M[1], E[0], E[1], 1.12, 0.78); c.fillStyle = light ? skin : col; const a = Math.atan2(E[1] - M[1], E[0] - M[0]); c.beginPath(); c.ellipse(E[0] + Math.cos(a) * 0.6, E[1] + Math.sin(a) * 0.6, 1.5, 1.05, a, 0, TAU); c.fill(); };
     const leg = (f, z, col) => (c) => { at(c); const [kx, ky, ex, ey] = joint(0, hy + 1, f[0], f[1] - 1.7, 14.7, -1), H = P(0, hy + 1, z * 0.8), K = P(kx, ky, z), E = P(ex, ey, z); c.fillStyle = col; bone(c, H[0], H[1], K[0], K[1], 2.1, 1.5); bone(c, K[0], K[1], E[0], E[1], 1.5, 0.95); // çizme
       c.fillStyle = ink; bone(c, lerp(K[0], E[0], 0.62), lerp(K[1], E[1], 0.62), E[0], E[1], 1.35, 1.3); const fa = f[2] || 0, T = P(ex + 2.7 * Math.cos(fa) - 0.5 * Math.sin(fa), ey + 2.7 * Math.sin(fa) + 0.45 * Math.cos(fa), z), H0 = P(ex - 0.9 * Math.cos(fa) - 0.5 * Math.sin(fa), ey - 0.9 * Math.sin(fa) + 0.45 * Math.cos(fa), z); bone(c, H0[0], H0[1], T[0], T[1], 1.42, 1.12); };
@@ -344,14 +352,14 @@ export class Girl {
       }
     };
     const headY = ny - 0.9 - b.sh * 0.25, face = ((P0, cy, sy, P) => (c) => {
-      at(c); c.translate(P0(nx + L * 1.6, 0)[0], headY); c.rotate((lean * 0.45 + q.head + b.hd + (p.ground && !p.low ? this.lk || 0 : 0)) * (Math.abs(cy) > 0.2 ? Math.sign(cy) : 0.3)); const f = cy, front = Math.max(0, sy);
+      at(c); c.translate(P0(nx + L * 1.6, 0)[0], headY); c.rotate((lean * 0.45 + q.head + b.hd + (this.egik || 0) + (p.ground && !p.low ? this.lk || 0 : 0)) * clamp(cy / 0.55, -1, 1)); const f = cy, front = Math.max(0, sy), on = ease(clamp((sy - 0.64) / 0.33, 0, 1)), bur = ease(clamp((Math.abs(f) - 0.12) / 0.5, 0, 1));
       c.fillStyle = skin; c.fillRect(-1.15, -2.8, 2.3, 4.6); // boyun
       if (sy > -0.55) { const cw = 3.75 + b.cheek * 0.42; c.beginPath(); c.ellipse(f * 1.05, -5.35, cw, 4.35, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(f * 1.9, -2.9 + (this.exert > 0.4 && !this.was ? 0.35 : 0), 2.1 + b.cheek * 0.4, 1.7, 0, 0, TAU); c.fill(); // yanak ve çene
-        const nz = f * 4.55; if (Math.abs(f) > 0.35) { c.beginPath(); c.moveTo(nz * 0.86, -6.7); c.quadraticCurveTo(nz * 1.02, -5.6, nz + f * 1.05, -4.95); c.lineTo(nz * 0.96, -4.2); c.lineTo(nz * 0.7, -4.2); c.fill(); c.beginPath(); c.arc(nz * 0.88, -3.45, 0.62 + b.cheek * 0.2, 0, TAU); c.fill(); }
+        const nz = f * 4.55; if (bur > 0.02) { c.beginPath(); c.moveTo(nz * 0.86, -6.7); c.quadraticCurveTo(nz * 1.02, -5.6, nz + f * 1.05 * bur, -4.95); c.lineTo(nz * 0.96, -4.2); c.lineTo(nz * 0.7, -4.2); c.fill(); c.beginPath(); c.arc(nz * 0.88, -3.45, 0.62 + b.cheek * 0.2, 0, TAU); c.fill(); }
         if (light) { c.fillStyle = ink; c.globalAlpha = 0.75; for (const z of [1.6, -1.6]) { const e = P(3.3, 0, z); if (3.3 * sy + z * cy > 0.5) { c.beginPath(); const fe = this.fear || 0, sq = this.was && this.low > 0.6; c.ellipse(e[0], -5.5, 0.62 + fe * 0.24, sq || this.blink || s.sleep || (p.kn > 0.9 && !p.hide) ? 0.12 : 0.56 + fe * 0.42, 0, 0, TAU); c.fill(); c.lineWidth = 0.34; c.strokeStyle = ink; c.beginPath(); c.moveTo(e[0] - 0.85, -6.7 - fe * 0.55 + (sq ? 0.45 : 0)); c.lineTo(e[0] + 0.85, -6.85 - fe * 0.2 + (sq ? 0.7 : 0)); c.stroke(); } } c.globalAlpha = 1; } }
-      c.fillStyle = ink; c.beginPath(); c.ellipse(-f * 1.35, -6.3, 4.35 + front * 0.3, 4.85, 0, 0, TAU); if (sy < 0.2 || Math.abs(f) > 0.5) c.fill(); // saç
+      c.fillStyle = ink; c.beginPath(); c.ellipse(-f * 1.35, lerp(-6.3, -8.7, on), lerp(4.35 + front * 0.3, 4.75, on), lerp(4.85, 2.6, on), 0, 0, TAU); c.fill(); // saç: öne dönerken yüzü yavaşça açar
       c.beginPath(); c.moveTo(f * 4.2 - front * 3.6, -7.2); c.quadraticCurveTo(f * 3.4, -11.4, -f * 1.5, -11.2); c.quadraticCurveTo(-f * 6.4 - front * 2.4, -10.2, -f * 5.4 - front * 3.6, -4.4); c.quadraticCurveTo(-f * 3.4 - front * 3.2, -2, -f * 1.9 - front * 2.6, -3); c.quadraticCurveTo(-f * 0.6 - front * 3, -7.2, f * 1.6, -8.3); c.quadraticCurveTo(f * 3.2, -8.4, f * 4.2 + front * 3.6, -7); c.closePath(); c.fill();
-      if (front > 0.6) { c.beginPath(); c.arc(0, -6.4, 4.7, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(1, -8.6, -4.6, -6); c.fill(); }
+      if (on > 0.85) { c.beginPath(); c.arc(0, -6.4, 4.7, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(1, -8.6, -4.6, -6); c.fill(); }
       if (light) { c.strokeStyle = light.c; c.lineWidth = 0.4; for (const u of [0.2, 0.9, 1.6]) { c.globalAlpha = 0.16; c.beginPath(); c.arc(-f * 1.2, -6.3, 4.2 - u, light.d[0] > 0 ? -1.3 : -2.6, light.d[0] > 0 ? -0.5 : -1.8); c.stroke(); } c.globalAlpha = 1; }
     })(P, Math.cos(this.yaw + (this.hy || 0)), Math.sin(this.yaw + (this.hy || 0)), (x, y, z = 0) => [x * Math.cos(this.yaw + (this.hy || 0)) - z * Math.sin(this.yaw + (this.hy || 0)), y]);
     const wrap = (c) => { at(c); const w = wide(3.1, 3.4), X = P(nx + 0.3, 0)[0]; c.rotate(0); c.fillStyle = red; c.beginPath(); c.ellipse(X, ny - 0.5 - b.sh * 0.5, w, 1.9, lean * cy, 0, TAU); c.fill(); c.globalAlpha = 0.34; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X - 0.2, ny + 0.35 - b.sh * 0.5, w * 0.92, 1, lean * cy, 0, TAU); c.fill(); c.globalAlpha = 0.5; c.strokeStyle = '#000'; c.lineWidth = 0.35; c.beginPath(); c.ellipse(X, ny - 0.6 - b.sh * 0.5, w * 0.8, 0.9, lean * cy, 0.2, 2.8); c.stroke(); c.globalAlpha = 1; };
