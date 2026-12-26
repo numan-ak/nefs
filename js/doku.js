@@ -1,0 +1,31 @@
+// Madde: ahşabın damarı, taşın çukuru, demirin pası. Bir kez pişirilir, sonra ışığın rengine boyanır
+const tuval = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const hs = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+const vn = (x, y, p) => { const X = Math.floor(x), Y = Math.floor(y), e = (t) => t * t * (3 - 2 * t), a = e(x - X), b = e(y - Y), h = (i, j) => hs((((X + i) % p) + p) % p, (((Y + j) % p) + p) % p); return lerp(lerp(h(0, 0), h(1, 0), a), lerp(h(0, 1), h(1, 1), a), b); };
+const fb = (x, y, p, n = 4) => { let v = 0, a = 0.5, f = 1; for (let i = 0; i < n; i++) { v += a * vn(x * f, y * f, p * f); a *= 0.5; f *= 2; } return v; };
+// Yükseklik haritasından ışık: üst sol kenarlar parlar. Alfa = ışık
+function isikla(w, h, y, k, ek) { const t = tuval(w, h), c = t.getContext('2d'), I = c.createImageData(w, h), Y = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) Y[j * w + i] = y(i, j); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = Y[j * w + i], dx = Y[j * w + (i + 1) % w] - Y[j * w + (i + w - 1) % w], dy = Y[((j + 1) % h) * w + i] - Y[((j + h - 1) % h) * w + i], l = 0.2 + (dx * 0.6 + dy) * k; const o = (j * w + i) * 4; I.data[o] = I.data[o + 1] = I.data[o + 2] = 255; I.data[o + 3] = 255 * clamp(l * (ek ? ek(i, j, a) : 1), 0, 1); } c.putImageData(I, 0, 0); return t; }
+const N = 256, KAR = 4; // 4 piksel = 1 birim
+const YAP = {
+  tas: () => isikla(N, N, (i, j) => { const n = fb(i / 32, j / 32, 8, 5), c = Math.abs(fb(i / 52 + 3, j / 52, 5, 3) - 0.46); return n * 1.1 - (c < 0.012 ? (0.012 - c) * 26 : 0) - (vn(i / 5, j / 5, 51) > 0.86 ? 0.16 : 0); }, 2.2, (i, j) => 0.6 + 0.8 * vn(i / 40, j / 40, 6)),
+  ahsap: () => isikla(N, N, (i, j) => { const e = fb(i / 40, j / 90, 7, 3) * 26; return Math.sin(i * 0.8 + e) * 0.16 + fb(i / 2.5, j / 80, 103, 2) * 0.3; }, 1.6, (i, j) => 0.6 + 0.7 * vn(i / 32, j / 128, 8)),
+  demir: () => isikla(N, N, (i, j) => fb(i / 3, j / 64, 85, 3) * 0.28 + fb(i / 22, j / 22, 12, 4) * 0.5 - (vn(i / 9, j / 9, 28) > 0.8 ? 0.14 : 0), 1.7, (i, j) => 0.45 + 0.95 * vn(i / 30 + 9, j / 60, 8)),
+};
+const M = {}, R = {}; const boya = (ad, renk) => { const k = ad + renk; if (R[k]) return R[k]; const s = (M[ad] ||= YAP[ad]()), t = tuval(s.width, s.height), c = t.getContext('2d'); c.drawImage(s, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = renk; c.fillRect(0, 0, t.width, t.height); const L = Object.keys(R); if (L.length > 24) delete R[L[0]]; return (R[k] = t); };
+const kaba = (q) => `rgb(${q.map((v) => Math.round(v / 8) * 8).join()})`;
+// Bir yüzü kaplar; aşağı indikçe karanlığa karışır
+export function kapla(c, ad, x, y, w, h, sun, a = 0.4, boy = 90) {
+  const H = Math.min(h, boy); if (w < 2 || H < 2) return; const p = c.createPattern(boya(ad, kaba(sun)), 'repeat'); p.setTransform?.(new DOMMatrix().scale(1 / KAR)); c.save(); const g0 = c.globalAlpha; c.fillStyle = p; const n = H > 24 ? 6 : 2; for (let i = 0; i < n; i++) { c.globalAlpha = g0 * a * (1 - i / n) ** 1.2; c.fillRect(x, y + (H * i) / n, w, H / n + 0.02); } c.globalAlpha = g0 * a * 1.1; c.fillStyle = kaba(sun); c.fillRect(x, y, w, 0.7); c.restore();
+}
+// Sandık: beş tahta, dört çıta, bir çapraz; başları aşınmış çiviler
+const S = {};
+export function sandikDoku(w, h, ink, sun) {
+  const id = [w | 0, h | 0].join('x'), rk = id + kaba(ink) + kaba(sun); if (S[rk]) return S[rk]; const M2 = (S[id] ||= pisir(w, h)), t = tuval(M2.L.width, M2.L.height), c = t.getContext('2d'); c.drawImage(M2.L, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = kaba(sun); c.fillRect(0, 0, t.width, t.height); c.globalCompositeOperation = 'destination-over'; c.drawImage(M2.G, 0, 0); c.fillStyle = kaba(ink); c.fillRect(0, 0, t.width, t.height); const L = Object.keys(S).filter((k) => k.includes('rgb')); if (L.length > 10) delete S[L[0]]; return (S[rk] = t);
+}
+function pisir(w, h) {
+  const K = 6, W = Math.round(w * K), H = Math.round(h * K), Y = new Float32Array(W * H), D = new Uint8Array(W * H), cr = 5.2, nt = Math.max(3, Math.round(h / 9)), al = Math.hypot(w, h);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = i / K, y = j / K, dik = x < cr || x > w - cr, yat = !dik && (y < cr || y > h - cr), cap = Math.abs((x * h - y * w) / al) < 3 && !dik && !yat; let u, v, z, bn; if (dik) { u = y; v = x < cr ? x : w - x; z = 2.2; bn = 1 + (x < cr ? 0 : 3); } else if (yat) { u = x; v = y < cr ? y : h - y; z = 1.9; bn = 7 + (y < cr ? 0 : 3); } else if (cap) { u = (x * w + y * h) / al; v = 3 + (x * h - y * w) / al; z = 1.3; bn = 11; } else { const t = y / (h / nt); u = x; v = (t % 1) * (h / nt); z = 0; bn = 20 + (t | 0); }
+    const en = dik || yat ? cr : cap ? 6 : h / nt, kn = Math.min(v, en - v), bu = hs(bn, 5) * 40, bdk = Math.hypot((u - 14 - bu % (w - 20)) / 3.2, (v - en / 2) / 1.4), dam = Math.sin((v * 5.2 + fb(u / 9 + bu, v / 2.4 + bu, 64, 3) * 7 + 5 / (0.7 + bdk)) * 1.5); Y[j * W + i] = z + dam * 0.13 + fb(u / 2 + bu, v * 2.2, 64, 2) * 0.2 - (kn < 0.55 ? (0.55 - kn) * 2.6 : 0) + (hs(bn, 1) - 0.5) * 0.12; D[j * W + i] = 255 * (0.62 + 0.38 * hs(bn, 9)); }
+  for (const [x, y] of [[2.6, 2.6], [w - 2.6, 2.6], [2.6, h - 2.6], [w - 2.6, h - 2.6], [2.6, h / 2], [w - 2.6, h / 2]]) for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const r = Math.hypot(i, j); if (r < 5) { const q = (Math.round(y * K) + j) * W + Math.round(x * K) + i; if (q >= 0 && q < Y.length) Y[q] += 0.9 * Math.sqrt(1 - (r / 5) ** 2); } }
+  const t = tuval(W, H), g = tuval(W, H), c = t.getContext('2d'), c2 = g.getContext('2d'), I = c.createImageData(W, H), I2 = c.createImageData(W, H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = j * W + i, a = Y[q], dx = a - Y[j * W + Math.max(0, i - 1)], dy = a - Y[Math.max(0, j - 1) * W + i], ust = 1 - j / H, l = clamp(0.115 * (0.45 + ust) + (dx * 0.5 + dy) * 0.34 + (j < 4 ? 0.3 : 0), 0, 0.72) * D[q] / 255, go = clamp(1 + (dx + dy) * 0.5, 0.25, 1); I.data[q * 4] = I.data[q * 4 + 1] = I.data[q * 4 + 2] = 255; I.data[q * 4 + 3] = 255 * l; I2.data[q * 4 + 3] = 255 * (1 - go) * 0.8; } c.putImageData(I, 0, 0); c2.putImageData(I2, 0, 0); return { L: t, G: g };
+}
