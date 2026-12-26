@@ -131,7 +131,7 @@ export class Takilma {
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Bocek {
   constructor() { this.var = false; this.a = 0; this.t = 0; this.iz = []; }
-  gel(s, v) { const p = s.p; this.var = true; this.git = 0; this.t = 0; this.x = p.x - p.face * 150; this.y = p.y - 190; this.vx = p.face * 40; this.vy = 20; this.iz = []; this.kon = 0; this.isik = 0; this.sis = Math.random() * 9; }
+  gel(s, v) { const p = s.p; this.var = true; this.git = 0; this.t = 0; this.x = p.x - p.face * 150; this.y = p.y - 190; this.vx = p.face * 40; this.vy = 20; this.iz = []; this.kon = 0; this.isik = 0; this.parla = 0; this.vardi = false; this.sis = Math.random() * 9; }
   gitsin() { if (this.var && !this.git) this.git = 0.001; }
   sil() { this.var = false; this.a = 0; this.iz = []; }
   // h: hedef. Uzaktaysa kızın önünde, görüş içinde bekler
@@ -151,12 +151,14 @@ export class Bocek {
     // Işık: böcek soluk alır gibi yanıp söner. 'n' konunca yükselir, dolu kalır, sonra bırakır
     let e; if (tur === 'n' && this.kon > 0.4) { const q = T % 4.6; e = q < 0.9 ? q / 0.9 : q < 3.1 ? 1 : Math.max(0, 1 - (q - 3.1) / 0.8); e = 0.22 + 0.78 * e * e * (3 - 2 * e); } else e = 0.62 + 0.38 * Math.sin(T * 1.9) * Math.sin(T * 0.7 + 1);
     this.isik = lerp(this.isik, e, 1 - Math.exp(-dt * 7)); this.a = clamp(this.a + (this.git ? -dt / 1.5 : dt / 1.8), 0, 1);
+    // Kız gösterdiği yere varınca bir kez parlar: evet, burası
+    this.parla = Math.max(0, (this.parla || 0) - dt / 1.6); if (h && !this.git) { if (this.vx0 === undefined || Math.hypot(h[0] - this.vx0, h[1] - this.vy0) > 60) { this.vardi = false; this.vx0 = h[0]; this.vy0 = h[1]; } if (!this.vardi && this.kon > 0.45 && Math.hypot(this.x - p.x, this.y - p.y + 24) < 74) { this.vardi = true; this.parla = 1; this.oldu = true; } }
     this.izT = (this.izT || 0) + dt; if (this.izT > 0.03) { this.izT = 0; this.iz.push([this.x, this.y]); if (this.iz.length > 15) this.iz.shift(); }
   }
   ciz(c, zoom = 1) {
     if (!this.var || this.a <= 0) return; const a = this.a * this.a * (3 - 2 * this.a), k = this.isik, { x, y } = this; c.save(); c.globalCompositeOperation = 'lighter';
     // Çevresine düşen yumuşak ışık
-    const R = 62 + 26 * k, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(255,214,130,${0.34 * k * a})`); g.addColorStop(0.28, `rgba(255,190,96,${0.13 * k * a})`); g.addColorStop(1, 'rgba(255,170,80,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2);
+    const pr = this.parla ** 1.5, R = 62 + 26 * k + 50 * pr, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(255,214,130,${(0.34 * k + 0.13 * pr) * a})`); g.addColorStop(0.28, `rgba(255,190,96,${(0.13 * k + 0.07 * pr) * a})`); g.addColorStop(1, 'rgba(255,170,80,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2);
     c.lineCap = 'round'; for (let i = 1; i < this.iz.length; i++) { const q = i / this.iz.length; c.strokeStyle = `rgba(255,206,120,${0.3 * q * q * a * k * (1 - this.kon * 0.8)})`; c.lineWidth = 1.7 * q; c.beginPath(); c.moveTo(...this.iz[i - 1]); c.lineTo(...this.iz[i]); c.stroke(); }
     const h = c.createRadialGradient(x, y, 0, x, y, 9); h.addColorStop(0, `rgba(255,246,214,${(0.5 + 0.5 * k) * a})`); h.addColorStop(0.3, `rgba(255,222,140,${0.6 * k * a})`); h.addColorStop(1, 'rgba(255,196,90,0)'); c.fillStyle = h; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill();
     // Kanat: uçarken titreyen iki yay, konunca kapanır

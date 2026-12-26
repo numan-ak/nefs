@@ -114,17 +114,20 @@ function breathTick(dt) {
   q.addEventListener('pointerdown', down); q.addEventListener('pointerup', up); q.addEventListener('pointercancel', up); q.addEventListener('click', (e) => { if (mode === 'pause') play(); else if (e.detail === 0) { au.start(); mh.auto = true; } }); }
 function wake() { sv.told = sv.intro = true; keep(); newSim(-1); R.setSim(sim); R.cam.init = false; R.fade = 0; prime(-1); }
 // En baştan: açılış da yeniden oynar. Açılmış bölümler durur
-function bastan() { sv.cp = -1; sv.intro = false; keep(); au.start(); $('#sub').hidden = true; $('#b-pause').hidden = true; geriOyna = false; isaretVer(false); tk.y = -1; tk.sifir(); R.bocek.sil(); drop(null); prime(-1); newSim(-1); R.setSim(sim); R.cam.init = false; if (sv.tam) tamEkran.iste(true); sor(false); prologue(); }
+function bastan() { sv.cp = -1; sv.intro = sv.tan = false; sv.izle = 0; keep(); au.start(); $('#sub').hidden = true; $('#b-pause').hidden = true; geriOyna = false; isaretVer(false); tk.y = -1; tk.sifir(); R.bocek.sil(); drop(null); prime(-1); newSim(-1); R.setSim(sim); R.cam.init = false; if (sv.tam) tamEkran.iste(true); sor(false); prologue(); }
 function begin(cp) { tk.y = -1; tk.sifir(); R.bocek.sil(); prime(cp); newSim(cp); R.setSim(sim); R.cam.init = false; R.fade = 0; play(); }
 function pause() { if (mode !== 'play' || sim.ended) return; mode = 'pause'; menu(); $('#breath').focus({ preventScroll: true }); }
 // Takılan oyuncuya: önce bir ateşböceği, sonra tek kelime. İkisi de yol açılınca çekilir
-const tk = new Takilma(), isr = el('span', { className: 'isr', textContent: 'İşaret' }); let geriOyna = false, isrOda = null; $('#b-pause').append(isr);
+let izT = 0; const tk = new Takilma(), isr = el('span', { className: 'isr', textContent: 'İşaret' }); let geriOyna = false, isrOda = null; $('#b-pause').append(isr);
 function isaretVer(on) { const b = $('#b-pause'); if (b.classList.contains('isaret') === on) return; b.classList.toggle('isaret', on); b.setAttribute('aria-label', t(on ? 'İşaret' : 'Duraklat')); if (on) { isr.textContent = t('İşaret'); au.bowl(12, 0.06); } }
 function yolGoster(dt) {
   const b = R.bocek, sus = !sv.yol || sim.pro || sim.finale || sim.san || sim.belly || sim.sleep || sim.ended; if (sus) { b.gitsin(); b.adim(sim, null, dt); isaretVer(false); return; }
   const i = inp.read(), k = tk.adim(sim, dt, !!(i.x || i.y || i.jump || i.hold || i.act)); isaretVer(k === 2);
-  const h = k ? hedef(sim, tk.oda) : null;
-  if (h && !b.var && !sim.dead) { b.gel(sim); au.bowl(24, 0.045); au.bowl(31, 0.03, { at: 0.35 }); }
+  // Tanışma: ilk yürüyüşte kendiliğinden gelir, ilk suya kadar yol gösterir. Sonra takılınca geldiğinde tanıdıktır
+  if (!sv.tan && sim.p.x > L.marks.pool1 + 170) { if (b.var) { sv.tan = true; keep(); } } const tan = !sv.tan && sim.p.x > 90 && sim.p.x < L.marks.pool1 + 170;
+  const h = tan ? hedef(sim, 'pool1') : k ? hedef(sim, tk.oda) : null;
+  if (h && !b.var && !sim.dead) { b.gel(sim); au.bowl(24, 0.045); au.bowl(31, 0.03, { at: 0.35 }); if ((sv.izle || 0) < 3) { sv.izle = (sv.izle || 0) + 1; izT = 5.5; keep(); } }
+  izT = b.var && !b.vardi ? izT - dt : 0; if (b.oldu) { b.oldu = false; au.bowl(19, 0.06); au.bowl(24, 0.05, { at: 0.16 }); au.bowl(31, 0.035, { at: 0.34 }); R.burst('spark', b.x, b.y, 6, { v: 34, r: 0.8, life: 0.9, spread: 3 }); }
   if (b.var && Math.hypot(b.x - sim.p.x, b.y - sim.p.y) > 620) b.sil(); // yeniden doğunca yanına yeni baştan gelir
   if (sim.dead) return b.adim(sim, h || [b.x, b.y], dt); b.adim(sim, h, dt);
 }
@@ -426,7 +429,7 @@ function drop(kind) {
   if (kind === shown) return; shown = kind; const d = $('#drop'); d.classList.toggle('show', !!kind); $('#b-hold').classList.toggle('call', kind === 'hold' || kind === 'swim' || kind === 'finale');
   if (!kind) return; d.classList.add('small');
   const key = inp.isTouch ? (sv.btn ? 'Nefes düğmesini' : 'Ekranın sağ yarısını') : 'Shift tuşunu', how =
-    kind === 'hold' ? `${key} basılı tut` : kind === 'swim' ? 'Nefesini tut, su gelsin. Yüz.' : kind === 'finale' ? 'Nefesini tut' : kind === 'grab' ? (inp.isTouch ? (sv.btn ? 'El düğmesiyle al, bırak ya da tutup çek.' : 'Sağa dokun: al, bırak. Kulba yakınken basılı tutup sürükle: çek.') : 'E ile al, bırak ya da basılı tutup çek.') : kind === 'climb' ? (inp.isTouch ? (sv.btn ? 'Zıpla ve tutun. Sol kolu yukarı it, tırman.' : 'Yukarı kaydırıp tutun. Solda yukarı sürükle, tırman.') : 'Zıpla ve tutun. Yukarı tuşuyla tırman, boşlukla atla.') : kind === 'kurek' ? (inp.isTouch ? 'Dokunup tut, küreği çek. Bırak, dönsün.' : 'Boşluk tuşunu basılı tut, küreği çek. Bırak, dönsün.') : kind === 'bow' ? (inp.isTouch ? 'Dokun ve basılı tut, eğil.' : 'Aşağı tuşunu basılı tut, eğil.') : kind === 'egil' ? (inp.isTouch ? 'Solda aşağı sürükle, eğil.' : 'Aşağı tuşunu basılı tut, eğil.') : kind === 'hide' ? `${key} basılı tut` : kind === 'sonnefes' ? (inp.isTouch ? 'Dokun ve basılı tut.' : 'Shift tuşunu basılı tut.') : kind === 'sofra' ? 'Sofranın yanına git.' : kind === 'sofraegil' ? (inp.isTouch ? 'Solda aşağı sürükle, eğil ve öyle kal.' : 'Aşağı tuşunu basılı tut, eğil ve öyle kal.') : kind === 'bin' ? (inp.isTouch ? (sv.btn ? 'El düğmesiyle bin.' : 'Sağa dokun, bin.') : 'E ile bin.') : kind === 'indir' ? (inp.isTouch ? 'Solda aşağı sürükle ve tut. Yükü indir.' : 'Dur, aşağı tuşunu basılı tut. Yükü indir.') : kind === 'walk' ? (inp.isTouch ? 'Solda sağa sürükle.' : 'Ok tuşlarıyla yürü.') : 'Yürü'; $('#drop-how').textContent = t(how);
+    kind === 'izle' ? 'Işığı izle.' : kind === 'hold' ? `${key} basılı tut` : kind === 'swim' ? 'Nefesini tut, su gelsin. Yüz.' : kind === 'finale' ? 'Nefesini tut' : kind === 'grab' ? (inp.isTouch ? (sv.btn ? 'El düğmesiyle al, bırak ya da tutup çek.' : 'Sağa dokun: al, bırak. Kulba yakınken basılı tutup sürükle: çek.') : 'E ile al, bırak ya da basılı tutup çek.') : kind === 'climb' ? (inp.isTouch ? (sv.btn ? 'Zıpla ve tutun. Sol kolu yukarı it, tırman.' : 'Yukarı kaydırıp tutun. Solda yukarı sürükle, tırman.') : 'Zıpla ve tutun. Yukarı tuşuyla tırman, boşlukla atla.') : kind === 'kurek' ? (inp.isTouch ? 'Dokunup tut, küreği çek. Bırak, dönsün.' : 'Boşluk tuşunu basılı tut, küreği çek. Bırak, dönsün.') : kind === 'bow' ? (inp.isTouch ? 'Dokun ve basılı tut, eğil.' : 'Aşağı tuşunu basılı tut, eğil.') : kind === 'egil' ? (inp.isTouch ? 'Solda aşağı sürükle, eğil.' : 'Aşağı tuşunu basılı tut, eğil.') : kind === 'hide' ? `${key} basılı tut` : kind === 'sonnefes' ? (inp.isTouch ? 'Dokun ve basılı tut.' : 'Shift tuşunu basılı tut.') : kind === 'sofra' ? 'Sofranın yanına git.' : kind === 'sofraegil' ? (inp.isTouch ? 'Solda aşağı sürükle, eğil ve öyle kal.' : 'Aşağı tuşunu basılı tut, eğil ve öyle kal.') : kind === 'bin' ? (inp.isTouch ? (sv.btn ? 'El düğmesiyle bin.' : 'Sağa dokun, bin.') : 'E ile bin.') : kind === 'indir' ? (inp.isTouch ? 'Solda aşağı sürükle ve tut. Yükü indir.' : 'Dur, aşağı tuşunu basılı tut. Yükü indir.') : kind === 'walk' ? (inp.isTouch ? 'Solda sağa sürükle.' : 'Ok tuşlarıyla yürü.') : 'Yürü'; $('#drop-how').textContent = t(how);
 }
 let cardT; function card(a, b) { const c = $('#card'); c.replaceChildren(el('b', { textContent: a }), el('span', { textContent: b })); c.classList.add('show'); clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('show'), 6000); }
 let slideT = 0, hold0 = 0, near = null;
@@ -445,7 +448,7 @@ function guide(dt) {
   if (sim.finale || sim.san) return drop(null);
   if (sim.yk?.zor && sim.yk.st === 'sirt' && sim.yk.agir > 0.74 && sv.yukol > 0 && !sim.dead) { act(); return drop('indir'); } // ilk seferinde kendi bulsun, bir kez battıysa söyle
   if (sim.near === 'bin' && !sim.dead) { act(); return drop('bin'); }
-  act(); const h = L.hints.find((q) => sim.p.x > q.x0 && sim.p.x < q.x1); drop(h && !sim.past && !sim.dead && sim.p.ground ? h.kind : null);
+  act(); const h = L.hints.find((q) => sim.p.x > q.x0 && sim.p.x < q.x1); drop(h && !sim.past && !sim.dead && sim.p.ground ? h.kind : izT > 0 && izT < 4.8 && !sim.dead ? 'izle' : null);
 }
 
 // ── Döngü: sabit adımlı benzetim, serbest çizim
