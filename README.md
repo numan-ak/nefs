@@ -2,7 +2,7 @@
 
 Silüetten bir dünya, tek bir düğme: nefesini tut. Tutunca dün gelir, bırakınca bugün.
 
-**Oyna:** https://numan-ak.github.io/nefs/
+**Oyna:** https://numanak.com/nefs/
 
 Bir evden çıkan küçük bir kızın, o evin sahibini arayışı. On bölüm, 69 oda. Limbo'dan ilham alan, bulmacalı bir platform oyunu.
 
