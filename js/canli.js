@@ -5,6 +5,7 @@ export function canliBas(s) {
   const L = s.L;
   // tohumlar: st 0 yerde, 1 elde, 2 toprakta. soy: 'incir' yukarı büyür, 'zeytin' yana
   s.tohum = L.tohumlar.map((q) => ({ ...q, x0: q.x, st: 0, k: 0, yer: -1 })); s.elde = null;
+  { const M = L.marks, x = s.p.x; if (x > M.tohumU && x < M.tohumG) { const [a, z] = s.tohum; a.st = 2; a.yer = 0; a.k = 1; a.x = L.toprak[0].x; a.y = L.toprak[0].y; z.x = x + 26; z.y = s.p.y; } } // duvarın üstünden süren: incir dikilmiştir, zeytin yanındadır
   s.sinek = L.sinek ? { x: L.sinek.hx, y: L.sinek.hy - 40, vx: 0, vy: 0, st: 'uzak', t: 0, muhur: { x: L.sinek.hx, y: L.sinek.hy, st: 0, vy: 0 }, ag: 1 } : null;
   s.karinca = L.karinca ? { sak: 0, gor: 0 } : null;
   s.deve = L.deve ? { x: L.deve.x0 + 90, y: L.deve.y, k: 0, st: 'bekler', t: 0, i: 0, v: 0, yol: 0, fir: 0, ik: 0, bin: 0 } : null; s.kum = 0;
@@ -34,7 +35,7 @@ export function canliAdim(s, inp, dt) {
 // Köprü: her taş, geleceği adımdan az önce yerine konur. Koşan boşluğa basar
 function kopru(s, dt) {
   const D = s.L.kopru, p = s.p; if (!s.past || p.x < D.x0 - 90 || p.x > D.x1 + 40) { s.kpr = s.kprT = 0; return; }
-  s.kprT += dt; const k = Math.min(D.n, Math.max(0, (s.kprT - 0.25) * 3.1)); if ((k | 0) > (s.kpr | 0)) s.emit('taskondu', { i: k | 0, x: D.x0 + 48 + (k | 0) * 31 - 15 }); s.kpr = k;
+  s.kprT += dt; const k = Math.min(D.n, Math.max(0, (s.kprT - 0.8) * 5.2)); if ((k | 0) > (s.kpr | 0)) s.emit('taskondu', { i: k | 0, x: D.x0 + 48 + (k | 0) * 31 - 15 }); s.kpr = k;
 }
 // Gülle: gerçek sarkaç. Kız onun yanında hafiftir; kuvveti sınırlıdır, gülle bıraktığı yerden öteye kendiliğinden gelmez
 // Ağırlık (G/len)·sin a ile geri çeker. En çok g·0,215 karşılayabilir: çekişin sınırı buradan doğar

@@ -84,7 +84,7 @@ export const SOZ = {
   "Dönüp baktım. Ev yoktu.": [190.451, 2.713, "ic"],
   "Ev dediğim, bu değilmiş.": [193.264, 2.29, "ic"],
   "Kandil güneşmiş. Sofra yeryüzü.": [195.654, 3.45, "ic"],
-  "Bütün yol onun evindeymişim.": [199.204, 2.464, "ic"],
+  "Bütün yol O’nun evindeymişim.": [199.204, 2.464, "ic"],
   "Hep misafirmişim.": [201.768, 1.783, "ic"],
   "Allah’ım, buradayım.": [203.651, 2.38, "ic"],
   "Artık nefesini bırakabilirsin.": [206.131, 2.387, "ic"],

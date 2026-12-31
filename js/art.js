@@ -23,7 +23,7 @@ export function lantern(c, x, y, r, col = '255,196,110') {
 }
 
 export function goat(c, x, y, t, dir = -1) {
-  c.save(); c.translate(x, y); c.scale(dir, 1); c.lineCap = 'round';
+  c.save(); c.translate(x, y); c.scale(dir * 1.55, 1.55); c.lineCap = 'round';
   const b = Math.sin(t * 2) * 0.5;
   disc(c, 0, -10 + b, 7.5, 4);
   for (const [k, d] of [[-5, 0], [-3.5, 1], [4, 0], [5.5, 1]]) line(c, 1.6, k, -8, k + d * 0.6, 0);

@@ -7,7 +7,7 @@ import { Input } from './input.js';
 import { Epilogue, WORDS } from './epilogue.js';
 import { net } from './net.js';
 import { depths } from './menu.js';
-import { Takilma, hedef } from './isaret.js';
+import { Takilma } from './isaret.js';
 import { dil, t, sayi, ilkDil, dilSec, topla } from './dil.js';
 
 const $ = (q) => document.querySelector(q), // her bölüm bir soruyla açılır, sonuncusu ilkini de cevaplar
@@ -23,16 +23,9 @@ const keep = () => store.set(sv);
 dilSec(ilkDil(sv.dil));
 const L = buildLevel(), maxCp = L.checkpoints.length - 1;
 const okCp = (v) => (Number.isInteger(v) ? Math.max(-1, Math.min(maxCp, v)) : -1);
-{ // 26.12: iki yeni oda, iki yeni kayıt noktası
-  if (sv.v === 8) { const E8 = L.checkpoints.filter((q) => !q.y9), at = (n) => (n >= 0 ? E8[Math.min(n, E8.length - 1)].i : n); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 9; }
-  const C0 = L.checkpoints.filter((q) => !q.yeni); // eski kayıtlar: odalar değişti, bölümün başından sürer
-  const E = '1112222222222233333344444555555566666666666666777777888889999999991010101010101010101010'; if (sv.v === 2) { const F = [1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6,6,6,7,7,7,7,7,7,8,8,8,8,9,9,9,9,9,9,9,9,10,10,10,10,10,10,10,10,10,10,10,10], at = (i) => (i >= 0 ? C0.findIndex((q) => q.ch === (F[i] || 10)) : i); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 3; } else if (sv.v !== 3 && sv.v !== 4 && sv.v !== 5 && sv.v !== 6 && sv.v !== 7 && sv.v !== 9) { const at = (i) => { if (!(i >= 0)) return i; const s = i < 65 ? +E[i] : 10, c = C0.findIndex((q) => q.ch === s); return c; }; sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 3; }
-  // 25.12: dört yeni oda, dört yeni kayıt noktası
-  if (sv.v === 3) { const F = '111222222222223333333344444555555666666666666666777777888899999999000000000000000', at = (i) => (i >= 0 ? C0.findIndex((q) => q.ch === (F[i] ? +F[i] || 10 : 10)) : i); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 4; }
-  if (sv.v === 4) { const i = C0.findIndex((q) => q.x > L.marks.mound - 40 && q.x < L.marks.mound + 80), at = (n) => (n >= i ? n + 1 : n); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 5; }
-  if (sv.v === 5) { const i = C0.findIndex((q) => Math.abs(q.x - L.marks.ada2) < 4), at = (n) => (n >= i ? n + 1 : n); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 6; }
-  if (sv.v === 6) { const i = C0.findIndex((q) => Math.abs(q.x - L.marks.damlaCp) < 4), at = (n) => (n >= i ? n + 1 : n); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 7; }
-  if (sv.v === 7) { const at = (n) => (n >= 0 ? C0[Math.min(n, C0.length - 1)].i : n); sv.cp = at(sv.cp); sv.best = at(sv.best); sv.v = 9; } }
+{ // 31.12: dokuz oda kalktı, sekizi yeniden kuruldu. Eski kayıt noktası, yeni yolda en yakın yerine taşınır
+  const Y = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 10, 11, 11, 12, 13, 13, 14, 15, 16, 17, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 30, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 44, 45, 46, 47, 48, 49, 50, 51, 52, 54, 55, 56, 58, 59, 60, 60, 61, 62, 63, 64, 65, 66, 64, 67, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87];
+  if (sv.v !== 10) { const at = (n) => (n >= 0 ? Y[Math.min(n, Y.length - 1)] : -1); if (sv.cp >= 0) sv.cp = at(sv.cp); if (sv.best >= 0) sv.best = at(sv.best); sv.v = 10; } }
 sv.cp = okCp(sv.cp); sv.best = Math.max(sv.cp, okCp(sv.best));
 let evT = 0, vexT = 0, titleT = 0, stT = 0, hideFade = 0, hold1 = 0, sim, mode = 'title', acc = 0, last = 0, T = 0, epi = null, visit = 0, agir = 0, epiGec = null;
 const kare = []; // son karelerin süreleri: ortancaya bakılır, tek takılma çözünürlüğü düşürmez
@@ -114,24 +107,17 @@ function breathTick(dt) {
   q.addEventListener('pointerdown', down); q.addEventListener('pointerup', up); q.addEventListener('pointercancel', up); q.addEventListener('click', (e) => { if (mode === 'pause') play(); else if (e.detail === 0) { au.start(); mh.auto = true; } }); }
 function wake() { sv.told = sv.intro = true; keep(); newSim(-1); R.setSim(sim); R.cam.init = false; R.fade = 0; prime(-1); }
 // En baştan: açılış da yeniden oynar. Açılmış bölümler durur
-function bastan() { sv.cp = -1; sv.intro = sv.tan = false; sv.izle = 0; keep(); au.start(); $('#sub').hidden = true; $('#b-pause').hidden = true; geriOyna = false; isaretVer(false); tk.y = -1; tk.sifir(); R.bocek.sil(); drop(null); prime(-1); newSim(-1); R.setSim(sim); R.cam.init = false; if (sv.tam) tamEkran.iste(true); sor(false); prologue(); }
-function begin(cp) { tk.y = -1; tk.sifir(); R.bocek.sil(); prime(cp); newSim(cp); R.setSim(sim); R.cam.init = false; R.fade = 0; play(); }
+function bastan() { sv.cp = -1; sv.intro = false; keep(); au.start(); $('#sub').hidden = true; $('#b-pause').hidden = true; geriOyna = false; isaretVer(false); tk.y = -1; tk.sifir(); drop(null); prime(-1); newSim(-1); R.setSim(sim); R.cam.init = false; if (sv.tam) tamEkran.iste(true); sor(false); prologue(); }
+function begin(cp) { tk.y = -1; tk.sifir(); prime(cp); newSim(cp); R.setSim(sim); R.cam.init = false; R.fade = 0; play(); }
 function pause() { if (mode !== 'play' || sim.ended) return; mode = 'pause'; menu(); $('#breath').focus({ preventScroll: true }); }
-// Takılan oyuncuya: önce bir ateşböceği, sonra tek kelime. İkisi de yol açılınca çekilir
-let izT = 0; const tk = new Takilma(), isr = el('span', { className: 'isr', textContent: 'İşaret' }); let geriOyna = false, isrOda = null; $('#b-pause').append(isr);
+// Takılan oyuncuya tek kelime: duraklatma düğmesi parlar, altında İşaret yazar. Yol açılınca söner
+const tk = new Takilma(), isr = el('span', { className: 'isr', textContent: 'İşaret' }); let geriOyna = false, isrOda = null; $('#b-pause').append(isr);
 function isaretVer(on) { const b = $('#b-pause'); if (b.classList.contains('isaret') === on) return; b.classList.toggle('isaret', on); b.setAttribute('aria-label', t(on ? 'İşaret' : 'Duraklat')); if (on) { isr.textContent = t('İşaret'); au.bowl(12, 0.06); } }
 function yolGoster(dt) {
-  const b = R.bocek, sus = !sv.yol || sim.pro || sim.finale || sim.san || sim.belly || sim.sleep || sim.ended; if (sus) { b.gitsin(); b.adim(sim, null, dt); isaretVer(false); return; }
-  const i = inp.read(), k = tk.adim(sim, dt, !!(i.x || i.y || i.jump || i.hold || i.act)); isaretVer(k === 2);
-  // Tanışma: ilk yürüyüşte kendiliğinden gelir, ilk suya kadar yol gösterir. Sonra takılınca geldiğinde tanıdıktır
-  if (!sv.tan && sim.p.x > L.marks.pool1 + 170) { if (b.var) { sv.tan = true; keep(); } } const tan = !sv.tan && sim.p.x > 90 && sim.p.x < L.marks.pool1 + 170;
-  const h = tan ? hedef(sim, 'pool1') : k ? hedef(sim, tk.oda) : null;
-  if (h && !b.var && !sim.dead) { b.gel(sim); au.bowl(24, 0.045); au.bowl(31, 0.03, { at: 0.35 }); if ((sv.izle || 0) < 3) { sv.izle = (sv.izle || 0) + 1; izT = 5.5; keep(); } }
-  izT = b.var && !b.vardi ? izT - dt : 0; if (b.oldu) { b.oldu = false; au.bowl(19, 0.06); au.bowl(24, 0.05, { at: 0.16 }); au.bowl(31, 0.035, { at: 0.34 }); R.burst('spark', b.x, b.y, 6, { v: 34, r: 0.8, life: 0.9, spread: 3 }); }
-  if (b.var && Math.hypot(b.x - sim.p.x, b.y - sim.p.y) > 620) b.sil(); // yeniden doğunca yanına yeni baştan gelir
-  if (sim.dead) return b.adim(sim, h || [b.x, b.y], dt); b.adim(sim, h, dt);
+  if (!sv.yol || sim.pro || sim.finale || sim.san || sim.belly || sim.sleep || sim.ended) return isaretVer(false);
+  const i = inp.read(); isaretVer(tk.adim(sim, dt, !!(i.x || i.y || i.jump || i.hold || i.act)) === 2);
 }
-function isareteBas() { pause(); if (mode !== 'pause') return; if (isrOda === tk.oda) hintAt[tk.oda] = Math.min(3, (hintAt[tk.oda] || 1) + 1); isrOda = tk.oda; geriOyna = true; tk.k = 1; tk.kt = tk.ko = 0; isaretVer(false); sub('hint'); $('#sub .back').focus({ preventScroll: true }); }
+function isareteBas() { pause(); if (mode !== 'pause') return; if (isrOda === tk.oda) hintAt[tk.oda] = Math.min(3, (hintAt[tk.oda] || 1) + 1); isrOda = tk.oda; geriOyna = true; tk.k = 0; tk.kt = tk.ko = 0; isaretVer(false); sub('hint'); $('#sub .back').focus({ preventScroll: true }); }
 function sub(kind) {
   const b = $('#sub-body'); b.replaceChildren(); $('#menu').hidden = true; $('#sub').hidden = false; $('#sub').className = 'panel ' + kind; $('#sub').scrollTop = 0;
   if (kind === 'chapters') {
@@ -139,8 +125,8 @@ function sub(kind) {
   } else if (kind === 'bastan') {
     b.append(el('h2', { textContent: 'Baştan başla' }), el('p', { textContent: 'Hikâye evde uyandığın andan yeniden başlar. Kaldığın yer silinir, açtığın bölümler yerinde kalır.' }), el('button', { className: 'solid', id: 'bastan', textContent: 'Baştan başla', onclick: bastan }));
   } else if (kind === 'hint') {
-    const rm2 = [...L.rooms].reverse().find((q) => q.x0 <= sim.p.x), n = Math.min(rm2 ? rm2.h.length : 0, (hintAt[rm2?.id] ||= 1));
-    b.append(el('h2', { textContent: rm2 ? rm2.name : 'Yol' }), ...(rm2 ? rm2.h.slice(0, n) : ['Burada bir işaret yok. Yürümen gerekiyor.']).map((t) => el('p', { className: 'sign', textContent: t })));
+    const rm2 = sim.pro ? null : [...L.rooms].reverse().find((q) => q.x0 <= sim.p.x), n = Math.min(rm2 ? rm2.h.length : 0, (hintAt[rm2?.id] ||= 1));
+    b.append(el('h2', { textContent: rm2 ? rm2.name : sim.pro ? 'Ev' : 'Yol' }), ...(sim.pro ? [inp.isTouch ? 'Kapı şimdi kilitli. Dün açıktı. Kapının önünde nefesini tut.' : 'Kapı şimdi kilitli. Dün açıktı. Kapının önünde Shift tuşunu basılı tut.'] : rm2 ? rm2.h.slice(0, n) : ['Yol sağa doğru. Önüne çıkanın üstünden zıpla.']).map((t) => el('p', { className: 'sign', textContent: t })));
     if (rm2 && n < rm2.h.length) b.append(el('button', { className: 'solid', textContent: 'Bir işaret daha', onclick: () => { hintAt[rm2.id] = n + 1; sub('hint'); } }));
   } else if (kind === 'settings') {
     b.append(el('h2', { textContent: 'Ayarlar' }));
@@ -152,7 +138,7 @@ function sub(kind) {
     if (tamEkran.destek && !kurulu) chk('tam', 'Tam ekran', 'Oynarken bütün ekranı kaplar.', (v) => { if (!v) tamEkran.iste(false); });
     if (inp.isTouch) chk('btn', 'Düğmeler', 'Kapalıyken: solda sürükle, sağda yukarı kaydır zıpla, dokun al, basılı tut nefesini tut.', () => {});
     chk('ses', 'Sesli cümleler', 'Seslenen ve iç ses. Kapatırsan yalnız yazıyla görünür.', (v) => { au.mute = !v; });
-    chk('yol', 'Yol gösteren ışık', 'Uzun süre takılırsan bir ateşböceği nereye bakacağını gösterir.', () => {});
+    chk('yol', 'İşaret önerisi', 'Uzun süre takılırsan duraklatma düğmesi parlar. Basınca ipucu açılır.', () => {});
     chk('wait', 'Yazıda yavaşla', 'Okunacak bir cümle varken dünya ağırlaşır.', () => {});
     chk('long', 'Uzun nefes', 'Nefes süresi neredeyse iki katına çıkar.', (v) => { sim.opts.longBreath = v; });
     chk('toggle', 'Basılı tutmadan', 'Bir basışta nefes tut, ikinci basışta bırak.', (v) => { inp.toggle = v; inp.tog = false; });
@@ -167,13 +153,14 @@ function sub(kind) {
   }
 }
 async function sync(force) { if (!net.online || (!sv.code && !force)) return null; const r = await net.save({ cp: sv.cp, best: sv.best, mem: sv.mem, cared: sv.cared, called: sv.called, done: sv.done }, sv.code || undefined); sv.code = r.code; keep(); return r; }
-$('#ui').addEventListener('click', (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; if (a === 'back') { if (geriOyna) { geriOyna = false; play(); } else menu(); } else if (a === 'dil') { cevir(); menu(); $('#wire [data-a=dil]').focus(); } else if (a === 'again') { restart(); play(); } else if (a === 'title') { $('#fin').hidden = $('#ayet').hidden = true; au.sonBit(); mode = 'title'; if (epi) sv.cp = -1; epi = null; mute(); keep(); newSim(sv.cp); R.setSim(sim); R.cam.init = false; R.fade = 0; menu(); } else sub(a); });
+$('#ui').addEventListener('click', (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; if (a === 'back') { if (geriOyna) { geriOyna = false; play(); } else menu(); } else if (a === 'dil') { cevir(); menu(); $('#wire [data-a=dil]').focus(); } else if (a === 'again') { restart(); play(); } else if (a === 'title') { $('#fin').hidden = $('#ayet').hidden = true; $('#ayet').classList.remove('on'); for (const q of $('#ayet').children) q.classList.remove('show'); au.sonBit(); mode = 'title'; if (epi) sv.cp = -1; epi = null; mute(); keep(); newSim(sv.cp); R.setSim(sim); R.cam.init = false; R.fade = 0; menu(); } else sub(a); });
 // Yazı dili: hazır yazılar yerinde değişir, menü yeniden kurulur
 function cevir() { sv.dil = dil.ad === 'en' ? 'tr' : 'en'; keep(); try { const u = new URL(location); if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); history.replaceState(null, '', u); } } catch { /* adres değişmedi */ } dilSec(sv.dil); $('#kur').classList.remove('show'); hints(); count(); act(); }
 function restart() { if (sim.finale || sim.belly || sim.pro) return; sim.spawn(); R.setSim(sim); R.cam.init = false; R.fade = 0; R.fadeT = 1; }
 $('#b-pause').addEventListener('click', () => (tk.k === 2 && $('#b-pause').classList.contains('isaret') ? isareteBas() : pause()));
 addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') { if (e.target.matches?.('input')) return; if (mode === 'play') pause(); else if (!$('#sub').hidden) { if (geriOyna) { geriOyna = false; play(); } else menu(); } else if (mode === 'pause') play(); }  if (e.code === 'KeyR' && mode === 'play' && !sim.dead) restart();
   if (mode === 'title' && $('#sub').hidden && !e.repeat && !e.target.closest?.('button,input') && ['Enter', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyJ'].includes(e.code)) { e.preventDefault(); au.start(); if (e.code === 'Enter' || e.code === 'Space') mh.auto = true; else mh.on = true; } });
+addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code]; if (!d || $('#end').hidden) return; const q = [...$('#words').children], i = q.indexOf(document.activeElement); q[(i + d + q.length) % q.length].focus(); e.preventDefault(); });
 addEventListener('keyup', (e) => { if (['ShiftLeft', 'ShiftRight', 'KeyJ'].includes(e.code)) mh.on = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (au.on) au.c.suspend(); } else { last = 0; if (au.on) au.c.resume(); } });
 addEventListener('resize', () => { olc(); R.resize(); }); tamEkran.onCikis = () => pause();
@@ -182,7 +169,7 @@ addEventListener('resize', () => { olc(); R.resize(); }); tamEkran.onCikis = () 
 function onEvent(e) {
   const p = sim.p;
   switch (e.type) {
-    case 'hold': R.switchTime(true); au.hold(); suSesi(true); buzz(12); break;
+    case 'hold': R.switchTime(true); au.hold(); suSesi(true); buzz(12); if (p.x > L.marks.yard - 60 && p.x < L.marks.yardR + 20) once('cekildi', 'Suya güvendim. O da çekildi.'); break;
     case 'release': R.switchTime(false); au.release(e.left); suSesi(false); break;
     case 'gasp': au.gasp(); buzz([30, 40, 30]); break;
     case 'jump': au.jump(); break;
@@ -202,17 +189,17 @@ function onEvent(e) {
     case 'evcarp': au.can('carp', 0.35) || au.thud(0.5); break;
     case 'evgec': au.breath(true, 0.4); break;
     case 'prel': au.release(0.6); break;
-    case 'evsoz': if (e.k === 'sofra') au.can('kase', 0.5); think(e.n === 1 ? { sofra: 'Sofra kurulmuş. Ekmek hâlâ sıcak.', cagir: 'Kimse var mı?', kapi: 'Kapı kilitli.' }[e.k] : { sofra: 'Sofra yine kurulmuş.', cagir: 'Kapı bu kez açık.' }[e.k] || '', 0, e.k === 'kapi'); break;
-    case 'evfener': au.bowl(12, 0.1); au.can('feneral', 0.8) || au.smp('zincir', 0.14, { rate: 1.5 }); buzz(20); R.burst('spark', e.x, p.y - 40, 8, { v: 40, r: 0.9, life: 0.8, spread: 5 }); think('Üstünde adım yazıyor.', 0, true); break;
-    case 'evdon': R.fade = 0; R.fadeT = 1; R.cam.init = false; R.girl.scarf.init = R.girl.braid.init = false; think(['Çıktım. Yine içerideyim.', 'Aynı kandil. Aynı sofra.', 'Demek dışarısı yokmuş.'][Math.min(2, e.n - 1)], 0, true); break;
-    case 'pst': if (e.st === 'ev') think(e.n === 1 ? 'Üstümü örtmüşler.' : 'Aynı ev. Kandil hâlâ yanıyor.', 0, true); else if (e.st === 'cik') { drop(null); setTimeout(() => { hideFade = 1; }, 1500); setTimeout(() => { think('Dönüp baktım. Ev yoktu.', 0, true); }, 2300); } else if (e.st === 'son') { drop(null); mute(); au.song(false); [0, 7, 12, 19, 24].forEach((q, i) => au.bowl(q, 0.15, { at: 1 + i * 1.1 })); [[2600, 'Ev dediğim, bu değilmiş.'], [6600, 'Kandil güneşmiş. Sofra yeryüzü.'], [11200, 'Bütün yol onun evindeymişim.']].forEach(([at, m]) => setTimeout(() => sim.pro?.st === 'son' && think(m, 3800, true), at)); setTimeout(() => { if (sim.pro?.st === 'son') { R.fadeT = 0; hideFade = 1; } }, 16200); } break;
+    case 'evsoz': if (e.k === 'sofra') au.can('kase', 0.5); think(e.n === 1 ? { sofra: 'Sofra kurulmuş. Ekmek hâlâ sıcak.', cagir: 'Kimse var mı?', kapi: 'Kapı kilitli.' }[e.k] : { sofra: 'Sofra yine kurulmuş.', cagir: 'Kapı bu kez açık.' }[e.k] || '', 0, e.n === 2 && e.k === 'cagir'); break;
+    case 'evfener': au.bowl(12, 0.1); au.can('feneral', 0.8) || au.smp('zincir', 0.14, { rate: 1.5 }); buzz(20); R.burst('spark', e.x, p.y - 40, 8, { v: 40, r: 0.9, life: 0.8, spread: 5 }); think('Üstünde adım yazıyor.'); break;
+    case 'evdon': R.fade = 0; R.fadeT = 1; R.cam.init = false; R.girl.scarf.init = R.girl.braid.init = false; if (e.n < 4) think(['Çıktım. Yine içerideyim.', 'Aynı kandil. Aynı sofra.', 'Demek dışarısı yokmuş.'][e.n - 1], 0, true); break;
+    case 'pst': if (e.st === 'ev') think(e.n === 1 ? 'Üstümü örtmüşler.' : 'Aynı ev. Kandil hâlâ yanıyor.', 0, true); else if (e.st === 'cik') { drop(null); setTimeout(() => { hideFade = 1; }, 1500); setTimeout(() => { think('Dönüp baktım. Ev yoktu.', 0, true); }, 2300); } else if (e.st === 'son') { drop(null); mute(); au.song(false); [0, 7, 12, 19, 24].forEach((q, i) => au.bowl(q, 0.15, { at: 1 + i * 1.1 })); [[2600, 'Ev dediğim, bu değilmiş.'], [6600, 'Kandil güneşmiş. Sofra yeryüzü.'], [11200, 'Bütün yol O’nun evindeymişim.']].forEach(([at, m]) => setTimeout(() => sim.pro?.st === 'son' && think(m, 3800, true), at)); } break;
     case 'basla': hideFade = 0; R.fade = 0; hold1 = 1; wake(); R.fadeT = 0; title(); setTimeout(() => { au.gasp(); }, 4300); setTimeout(() => { card(CH[0], t(ASK[0])); hold1 = 0; }, 7600); break;
     // eğilme, vesvese, gaflet, arzu, kürsü, çağrı
     case 'egil': au.smp('kumas', 0.1); break;
-    case 'bound': au.whisper(); au.lie(9); R.shake = 4; buzz([40, 30, 40]); setTimeout(() => { if (sim.p.bound) once('bound' + sim.cp, 'Dursan?'); }, 5200); break;
+    case 'bound': au.whisper(); au.lie(9); R.shake = 4; buzz([40, 30, 40]); break;
     case 'sigin': au.bowl(12, 0.16); au.bowl(19, 0.09, { at: 0.2 }); au.flutter(0); R.flash = 0.12; break;
     case 'vexilk': think('Cevap verdikçe çoğalıyorlar.', 0, true); vexT = 6; break;
-    case 'dagit': au.flutter(0); au.bowl(12, 0.12); vexT = 0; for (let i = 0; i < 16; i++) R.burst('smoke', p.x + (i % 2 ? 1 : -1) * (10 + i * 3), p.y - 12 - (i % 5) * 7, 1, { v: 70, r: 1.5, life: 0.8, w: 8, spread: 6 }); if (e.ilk) once('vexgit', 'Eğilince sustular.'); break;
+    case 'dagit': au.flutter(0); au.bowl(12, 0.12); vexT = 0; for (let i = 0; i < 16; i++) R.burst('smoke', p.x + (i % 2 ? 1 : -1) * (10 + i * 3), p.y - 12 - (i % 5) * 7, 1, { v: 70, r: 1.5, life: 0.8, w: 8, spread: 6 }); if (e.ilk) once('vexgit', 'Ben susunca sustular.'); break;
     // canlılar
     case 'dikti': au.smp('cim', 0.3, { rate: 0.7 }); au.bowl(7, 0.08); buzz(14); R.burst('dust', e.x, p.y, 8, { v: 34, r: 2, w: 16 }); if (e.soy === 'zeytin') once('dikti', 'Meyvesini görmeyecek biri de dikermiş.'); break;
     case 'filiz': au.smp('cim', 0.2); once('filiz', 'Bugün dikersem yarına yetişmez.'); break;
@@ -239,11 +226,9 @@ function onEvent(e) {
     case 'haber': au.smp('kumas', 0.2, { rate: 0.7 }); au.can('deve', 0.7); if (e.tur !== 'alcak') au.hit('bandpass', 300, 0.7, 0.5, 1.4, 3.2, { to: 900 }); break;
     case 'atti': au.gasp(); au.thud(0.7); buzz(80); R.shake = 5; once('atti', 'O ne yaptıysa ben yapmadım.'); break;
     case 'indi': au.can('deve', 0.45, { rate: 0.92 }); think('Canavar sandığım, beni taşıdı.', 0, true); break;
-    case 'uyku': au.duck(0.25, 4); hiss('Uyu. Daha çok vakit var.'); break;
+    case 'uyku': au.duck(0.25, 4); break;
     case 'ayik': au.thud(0.3); R.flash = 0.2; break;
     case 'kapildi': au.bowl(19, 0.14); buzz(40); break;
-    case 'yuksek': au.creak(); once('yuksek', 'Eğilince yükseldim.'); break;
-    case 'dip': au.thud(0.6); once('dip', 'Baktıkça batıyorum.'); break;
     case 'eaten': au.roar(0.7); au.strike('bite'); R.burst('smoke', e.x, e.y - 16, 14, { v: 60, r: 3, life: 1.2, spread: 6 }); break;
     case 'cared': sv.cared = [...sim.cared]; keep(); if (e.kind === 'kus') { au.smp('kayis', 0.3); setTimeout(() => au.flutter(0.2), 350); R.free = { x: e.x, y: p.y - 6, t: 0 }; } else au.memory(); break;
     case 'cagri': au.call(e.i); R.callT = 0; break;
@@ -251,7 +236,7 @@ function onEvent(e) {
     case 'beast': au.roar(1); R.shake = 6; buzz(60); break;
     case 'cling': au.hit('bandpass', 1500, 5, 0.4, 0.002, 0.3); for (let i = 0; i < 40; i++) setTimeout(() => sim.p.state === 'cling' && au.hit('bandpass', 2400 + (i % 2) * 900, 8, 0.16, 0.002, 0.05, { pan: i % 2 ? 0.4 : -0.4 }), 700 + i * 640); setTimeout(() => sim.p.state === 'cling' && think('Buranın sahibi! Duyuyor musun?', 0, true), 2200); break;
     case 'letgo': au.snap(); break;
-    case 'lamp': au.bowl(24, 0.08); break;
+    case 'lamp': au.bowl(24, 0.08); once('fener', 'Elimde yalnız küçük bir fener vardı.'); break;
     case 'lampoff': au.hit('highpass', 2600, 1, 0.4, 0.001, 0.25); R.burst('chip', e.x + 8, p.y - 6, 8, { v: 60, r: 1 }); setTimeout(() => { au.song(false); R.flash = 0.25; }, 1500); setTimeout(() => think('Canavar değillermiş. Fenerim küçükmüş.', 5200, true), 3600); break;
     case 'crack': au.smp('maden', 0.3, { rate: 1.3 }); au.hit('bandpass', 1100, 3, 0.3, 0.001, 0.12); au.hit('highpass', 2500, 1, 0.14, 0.001, 0.2); R.burst('dust', e.x, e.y + 10, 5, { v: 24, w: 30 }); break;
     case 'collapse': au.thud(0.7); au.smp('maden', 0.5, { rate: 0.7 }); au.smp('cakil', 0.3, { at: 0.2, rate: 0.7 }); au.hit('lowpass', 700, 0.7, 0.5, 0.01, 0.7, { to: 120 }); R.shake = 4; R.burst('dust', e.x, e.y + 6, 16, { v: 50, w: e.w, r: 3 }); R.burst('chip', e.x, e.y + 6, 10, { v: 60, w: e.w, life: 1.5 }); break;
@@ -306,8 +291,8 @@ function onEvent(e) {
     case 'liftstop': au.thud(0.35); break;
     case 'lever': au.lever?.(); if (!e.echo) buzz(24); R.shake = 1.2; break;
     case 'winch': au.winch?.(e); break;
-    case 'pick': if (e.soy) once('cek' + e.soy, e.soy === 'incir' ? 'İncir çekirdeği. Toz kadar.' : 'Zeytin çekirdeği. Taş kadar katı.'); au.pick(e.n); buzz(14); R.burst('spark', e.x, p.y - 8, 10, { v: 70, r: 1.1, life: 0.7, spread: 5 }); break;
-    case 'plate': au.plate(e.on); break;
+    case 'pick': { const q = sim.kefe; if (q && !e.soy && p.x > q.x - 4 && p.x < q.x + q.w + 4 && q.d > 0 && q.d < q.max - 1) once('ikinci', 'İkincisini de aldım. Yetmedi.'); } if (e.soy) once('cek' + e.soy, e.soy === 'incir' ? 'İncir çekirdeği. Toz kadar.' : 'Zeytin çekirdeği. Taş kadar katı.'); au.pick(e.n); buzz(14); R.burst('spark', e.x, p.y - 8, 10, { v: 70, r: 1.1, life: 0.7, spread: 5 }); break;
+    case 'plate': au.plate(e.on); if (e.on && sim.shade && p.x > L.marks.self1 && p.x < L.marks.self1 + 700 && Math.abs(p.x - e.x) > 70) once('tutuyor', 'Kaçtığım, kapıyı tutuyormuş.'); break;
     case 'gate': au.gate(e.open); if (!e.open) R.shake = 1.5; break;
     case 'echo': au.echo(); break;
     case 'echoyok': au.smp('kumas', 0.16, { rate: 0.7 }); for (let i = 0; i < 5; i++) R.burst('smoke', p.x, p.y - 6 - i * 7, 2, { v: 16, r: 1.9, life: 0.9, w: 9, spread: 3 }); break; // silüet burada tutunamaz, dağılır
@@ -315,11 +300,21 @@ function onEvent(e) {
     case 'graze': au.thud(0.6); au.breath(false, 1); buzz(80); R.shake = 6; R.burst('dust', e.x, p.y, 10, { v: 80, r: 2.6, spread: 3 }); R.girl.gust(e.d, 1.6); break;
     case 'whoosh': au.hit('bandpass', 420, 0.8, 0.4 * e.k, 0.1, 0.3, { to: 170, pan: e.d * 0.5 }); R.girl.gust(e.d, e.k); break;
     case 'regret': au.regret(); break;
-    case 'shade': au.whisper(); break;
+    case 'shade': au.whisper(); if (p.x > L.marks.self3 - 60 && p.x < L.marks.self3R) once('iki', 'İki kişi olduk. Yine yetmedim.'); break;
     case 'nefs': au.whisper(); au.duck(0.35, 1.6); au.smp('derinvur', 0.4, { rate: 0.55 }); break;
     case 'nefsbak': if (e.look) { au.smp('derinvur', 0.26, { rate: 0.8 }); au.duck(0.55, 0.4); } else au.smp('fis', 0.2, { rate: 0.7, pan: Math.sign(e.x - p.x) * 0.7 }); break;
-    case 'butun': R.flash = 0.3; au.duck(0.1, 2.6); au.bowl(0, 0.24); au.bowl(7, 0.16, { at: 0.5 }); au.bowl(12, 0.12, { at: 1 }); for (let i = 0; i < 22; i++) R.burst('smoke', e.x, e.y - 4 - (i % 9) * 3, 1, { v: 20, r: 2.6, life: 1.6, w: 16, spread: 5 }); buzz(60); break;
+    case 'butun': R.flash = 0.3; au.duck(0.1, 2.6); au.bowl(0, 0.24); au.bowl(7, 0.16, { at: 0.5 }); au.bowl(12, 0.12, { at: 1 }); for (let i = 0; i < 22; i++) R.burst('smoke', e.x, e.y - 4 - (i % 9) * 3, 1, { v: 9, r: 2.4, life: 0.8, w: 12, spread: 5 }); buzz(60); break;
     case 'drive': if (e.on) au.whisper(); break;
+    case 'sirtgel': au.can('balik', 0.6, { rate: 0.8, bus: au.air }); break;
+    case 'sirtvar': au.splash(0.8); R.burst('drop', e.x, L.tasir.y + 4, 22, { v: 120, w: 70, r: 1.8 }); R.poke(e.x, 90, 3); break;
+    case 'sirtgit': au.can('balik', 0.5, { bus: au.air }); [0, 7, 12].forEach((q, i) => au.bowl(q, 0.08, { at: i * 0.35 })); buzz(20); break;
+    case 'sirtkim': au.smp('kabar', 0.2, { rate: 0.8 }); R.poke(p.x, 60, 3); break;
+    case 'sirtdal': au.splash(1.3); au.can('balik', 0.7, { rate: 0.7 }); R.burst('drop', e.x, L.tasir.y + 4, 34, { v: 200, w: 90, r: 2.4 }); R.shake = 4; break;
+    case 'sirtson': au.thud(0.3); break;
+    case 'sirtin': au.splash(0.8); R.burst('drop', e.x, L.tasir.y + 4, 18, { v: 130, w: 80, r: 2 }); break;
+    case 'cocukcik': au.child?.(0.4); au.smp('tahta', 0.3, { rate: 1.2 }); break;
+    case 'kok': au.can('kokler', 0.6) || au.smp('dal', 0.4); [0, 4, 7, 12].forEach((q, i) => au.bowl(q, 0.09, { at: 0.2 + i * 0.3 })); buzz([20, 60, 20]); break;
+    case 'ikigun': once('ikigun', 'İki günü birden tutamıyorum.'); break;
     case 'chain': if (e.act === 'lure') { au.bigBell(); R.shake = 2; } else { au.smp('zincir', 0.34, { rate: 0.75 }); au.thud(0.7); au.hit('lowpass', 300, 0.6, 0.6, 1, 2.4, { to: 900 }); R.shake = 5; } buzz(40); break;
     case 'fish': au.roar(0.6); au.splash(1.3); R.shake = 7; R.burst('drop', e.x, L.chase.y, 40, { v: 260, w: 90, r: 3 }); break;
     case 'yut': drop(null); mute(); hideFade = 0; au.roar(0.8); au.can('balik', 1, { rate: 0.62 }); au.duck(0.25, 3); R.shake = 5; buzz([60, 40, 90]); R.burst('drop', e.x - 60, L.chase.y, 46, { v: 260, w: 120, r: 2.8 }); break;
@@ -330,7 +325,7 @@ function onEvent(e) {
     case 'death': { tk.oldu(); const c = e.cause; if (!['shade', 'drown', 'vex'].includes(c)) R.girl.ragdoll(sim, c === 'ball' ? p.vx * 0.95 : c === 'trap' ? p.face * 150 : 0, c === 'ball' ? -200 : c === 'fish' ? -160 : 0); if (c === 'ball') { R.burst('dust', e.x, p.y - 18, 14, { v: 120, r: 2.4, spread: 5 }); }  au.death(c); buzz(120); R.shake = e.cause === 'drown' ? 0 : 7; if (e.cause === 'drown' || e.cause === 'fish') R.burst('bubble', p.x, p.y - 26, 14, { v: 30, life: 1.8, w: 14 }); R.mine = { x: Math.round(e.x), t: T }; net.trace(e.x, e.y); break; }
     case 'spawn': hideFade = 0; R.fadeT = 1; R.fade = 0; R.cam.init = false; R.girl.scarf.init = R.girl.braid.init = false; break;
     case 'memory': au.memory(); sv.mem = [...sim.memories]; keep(); toast(`${sim.memories.size} / 5`, 2600); think(['Bir kayık. Suya varmadan önce bırakılmış.', 'Bir boncuk. Atkımla aynı renk.', 'Bir anahtar. Kapısına varmadan buldum.', 'Bir fotoğraf. Penceresinde kandil yanan bir ev.', 'Bir çıngırak. Kaybolan duyulsun diye.'][e.id], 0, true); break;
-    case 'checkpoint': { const old = sv.cp < 0 ? 0 : L.checkpoints[sv.cp].ch, ch = L.checkpoints[e.i].ch; sv.cp = e.i; sv.best = Math.max(sv.best, e.i); keep(); sync().catch(() => {}); if (ch > old && ch === 6) au.siren(); if (ch > old && ch > 1) { au.song(false, ch - 1); mute(); R.pass(ch - 1); queue.push({ fn: () => { card(CH[ch - 1], t(ASK[ch - 1])); }, d: 5.2 }); think(ITIRAF[ch - 1], 4200); } break; }
+    case 'checkpoint': { const old = sv.cp < 0 ? 0 : L.checkpoints[sv.cp].ch, ch = L.checkpoints[e.i].ch; sv.cp = e.i; sv.best = Math.max(sv.best, e.i); keep(); sync().catch(() => {}); if (ch > old && ch === 6) au.siren(); if (ch > old && ch > 1) { au.song(false, ch - 1); mute(); R.pass(ch - 1); queue.push({ fn: () => { card(CH[ch - 1], t(ASK[ch - 1])); }, d: 5.2 }); if (ch < 10) think(ITIRAF[ch < 6 ? ch - 2 : ch - 1], 4200); } break; }
     case 'finale': au.bigBell(); break;
     case 'sky': if (e.to >= 0 && e.to < 3) au.light(e.to); if (e.from >= 0 && e.from < 3) au.set(e.from);
       if (e.to >= 0 && e.to < 3) isik(['Bir ışık. Evin sahibi bu olmalı.', 'Bu daha parlak. Aradığım bu.', 'Bu hepsinden büyük. Bu batmaz.'][e.to], 900); else if (e.from === 0) isik('Battı.', 200); else if (e.from === 1) isik('O da battı.', 200); else if (e.from === 2) { au.song(false); R.shake = 0; isik('Batanları sevemedim.', 1500); setTimeout(() => sim.gok.st === 'gece' && think('Aradığım bunlar değilmiş.', 0), 1700); } else if (e.to === 3) { au.bowl(24, 0.08); isik('Batmayan biri olmalı.', 1600); } break;
@@ -340,8 +335,8 @@ function onEvent(e) {
     case 'bellyout': R.flash = 1; R.cam.init = false; R.girl.scarf.init = R.girl.braid.init = false; au.release(1); au.song(false); setTimeout(() => think('Kimse yoktu. Yine de biri beni duydu.', 5000, true), 1200); break;
     case 'loop': R.shift(e.dx); if (e.n === 1) think('Yürüdüm, aynı yere vardım.', 4000, true); break;
     // buldum sanmak
-    case 'san': drop(null); mute(); think(['', 'Buldum. Sahibi benmişim.', 'Demek sahibi yokmuş.'][e.k], 3400, true); if (e.k === 1) R.flash = 0.35; if (e.k === 2) au.duck(0.12, 40); break;
-    case 'sansoz': think('Alkışlanan benmişim.', 0, true); break;
+    case 'san': drop(null); mute(); think(['', 'Buldum. Sahibi benmişim.', 'Demek sahibi yokmuş.'][e.k], 3400, true); if (e.k === 1) R.flash = 0.35; if (e.k === 2) au.duck(0.12, 6); break;
+    case 'sansoz': think('Alkışlanan benmişim.'); break;
     case 'yuvaGir': drop(null); mute(); au.child(0.62); think('Buldum. Burası kendi evim.', 3000, true); break;
     case 'yuvaIp': au.sus(); au.can('iplik', 0.7) || au.can('ag', 0.6); au.can('ag', 0.5, { at: 0.5, rate: 1.2 }); think('Bu duvarlar ipliktenmiş.', 0, true); R.girl.gust(-1, 0.6); buzz(20); break;
     case 'yuvaGicir': au.creak(); au.smp('gicirti', 0.5, { rate: 0.6, pan: (e.x - p.x) / 300 }); break;
@@ -349,22 +344,22 @@ function onEvent(e) {
     case 'yuvaCok': au.can('evcok', 1, { rate: 0.85 }) || au.can('yikim', 0.9); R.shake = 11; buzz([80, 40, 60]); R.burst('dust', e.x, e.y, 40, { v: 120, w: 280, r: 4.4, spread: 3, life: 2.2 }); break;
     case 'yuvaYikik': think('Sığındığım ev beni tutamadı.', 0); break;
     case 'isikvur': au.can('isikvur', 0.9) || au.thud(0.8); R.flash = 0.2; buzz(20); mute(); break;
-    case 'alkisbas': au.sus?.(); break;
+    case 'alkisbas': au.sus?.(); setTimeout(() => !sim.dead && once('buldum1', 'Buldum. Sahibi benmişim.'), 600); break;
     case 'cozul': au.can('blok', 0.8, { rate: 0.7 }) || au.thud(1); R.shake = 6; buzz([40, 30, 40]); R.burst('dust', e.x, e.y + 12, 26, { v: 60, w: e.w, r: 2.6, spread: 3 }); break;
     case 'kokler': au.can('kokler', 1) || au.can('agac', 0.9); R.shake = 4; buzz(30); break;
     case 'zeminindi': au.thud(0.4); R.burst('dust', e.x, e.y, 14, { v: 30, w: 150, r: 2.4 }); if (e.on) { think('Düştüm sandım.', 0, true); setTimeout(() => { if (!sim.dead) think('İndirilmişim.', 0, true); }, 3400); } break;
     case 'alkis': if (au.canB && au.varMi?.('alkis')) break; for (let i = 0; i < 2; i++) au.hit('bandpass', 800 + Math.random() * 1100, 1.4, (0.05 + Math.random() * 0.13) * e.v, 0.001, 0.05, { pan: Math.random() * 1.8 - 0.9, at: Math.random() * 0.05 }); break;
     case 'dondu': au.duck(0.03, 3); setTimeout(() => { if (!sim.dead) think('Alkışlayan da benmişim.', 0, true); }, 1300); break;
-    case 'baktilar': au.smp('derinvur', 0.6, { rate: 0.5 }); au.whisper(); R.shake = 3; buzz(60); break;
-    case 'kos': au.roar(0.8); au.flood(); R.shake = 6; buzz([60, 40, 60]); break;
+    case 'baktilar': au.smp('derinvur', 0.6, { rate: 0.5 }); au.whisper(); R.shake = 3; buzz(60); think('Baktıkça batıyorum.', 0, true); break;
+    case 'kos': au.roar(0.8); if (!sim.nefs) au.flood(); R.shake = 6; buzz([60, 40, 60]); break;
     case 'dagildi': once('kuculdu', 'Alkıştan uzaklaştıkça küçüldü.'); for (let i = 0; i < 26; i++) R.burst('smoke', e.x + i * 6 - 60, p.y - 6 - (i % 8) * 5, 1, { v: 26, r: 3, life: 1.7, w: 20, spread: 5 }); au.smp('fis', 0.3, { rate: 0.6 }); au.breath(false, 1); break;
     case 'nefesin': au.breath(false, 1); au.bowl(0, 0.08); think('Ben durdum. Nefesim durmadı.', 0, true); break;
-    case 'sanbit': R.fadeT = 1; if (e.k === 2) { au.bowl(7, 0.1); setTimeout(() => { if (!sim.dead) think('Demek onu biri veriyor.', 0, true); }, 700); } if (e.k === 2) au.gasp(); break;
+    case 'sanbit': R.fadeT = 1; if (e.k === 2) { au.duck(1, 0.1); au.bowl(7, 0.1); setTimeout(() => { if (!sim.dead) think('Demek onu biri veriyor.', 0, true); }, 700); } if (e.k === 2) au.gasp(); break;
     // gece
     case 'sondu': au.set(e.i); if (e.i === 2) setTimeout(() => hiss('Koş! Batmadan yetişirsin!'), 900); break;
     case 'nur': au.breath(true, 0.4); [0, 7, 12, 16].forEach((q, i) => au.bowl(q, 0.1, { at: i * 0.42 })); break;
     case 'sabah': au.song(false); [0, 7, 12, 19].forEach((q, i) => au.bowl(q, 0.16, { at: i * 0.3 })); setTimeout(() => think('Aradığım ışıkla arıyormuşum.', 5200, true), 2600); break;
-    case 'loopopen': au.goatBell(60, -0.5, true); au.memory(); break;
+    case 'loopopen': au.goatBell(60, 0.5, true); au.memory(); break;
     case 'end': finish(); break;
   }
 }
@@ -373,40 +368,40 @@ const EP = 1.12;
 function finish() {
   mode = 'end'; hideFade = 0; $('#touch').hidden = $('#pad').hidden = $('#b-pause').hidden = true; drop(null); R.fade = 0; R.fadeT = 0; sv.done = true; sv.intro = false; sv.best = maxCp; keep(); sync().catch(() => {}); mute();
   { R.draw(); const E = L.pro, v = R.view(), k = Object.assign(document.createElement('canvas'), { width: R.a.width, height: R.a.height }); k.getContext('2d').drawImage(R.a, 0, 0); epiGec = { k, x: (E.masa + 60 - R.vx) / v.w, y: (E.y - 270 - R.vy) / v.h }; R.fade = R.fadeT = 1; }
-  epi = new Epilogue(R, sim.memories, net.world.recent, { gecis: epiGec, cared: sim.cared, called: sim.called, freed: sv.freed }); const mine = epi, at = (t, f) => setTimeout(() => epi === mine && f(), t * EP * 1000), tell = (t, m, d) => { at(t, () => { say(m); au.speak(m); }); at(t + d, () => say('')); };
-  au.get('son').catch(() => {}); at(0.8, () => au.old(true)); at(2, () => au.song(true)); tell(3.4, 'Kapı kapı sahibini aradım.', 5.6); at(9, () => { R.fadeT = 1; }); at(9.5, () => epi.yol < 0.02 && drop('kurek'));
+  epi = new Epilogue(R, sim.memories, net.world.recent, { gecis: epiGec, cared: sim.cared, called: sim.called, freed: sv.freed }); const mine = epi, at = (t, f) => epi.sonra(t * EP, f), tell = (t, m, d) => { at(t, () => { say(m); au.speak(m); }); at(t + d, () => say('')); };
+  au.get('son').catch(() => {}); at(0.8, () => au.old(true)); at(2, () => au.song(true)); tell(3.4, 'Kapı kapı sahibini aradım.', 5.6); at(6.5, () => { if (!epi.elle) { drop('kurek'); epi.ipucu = 1; } }); at(15.5, () => { if (epi.ipucu) { epi.ipucu = 0; drop(null); } }); at(9, () => { R.fadeT = 1; });
   // Göl oyuncunun küreğiyle geçilir: sözler saate değil, alınan yola bağlıdır
-  epi.ses = (n, u) => { if (n === 'gir') { au.smp('dalis', 0.16, { rate: 1.3, len: 0.7 }); au.smp('gicirti', 0.07, { rate: 0.8 }); if (epi.bas) drop(null); } else { au.smp('sicra', 0.13 + 0.1 * u, { rate: 0.9, len: 0.9 }); au.smp('kabar', 0.06, { at: 0.12 }); au.smp('tahta', 0.09, { at: 0.05, rate: 0.7 }); } };
-  const yolda = (y, f) => epi.olay.push({ y, f: () => epi === mine && f() }), simdi = (m, d) => { say(m); au.speak(m); setTimeout(() => epi === mine && say(''), d * 1000); };
-  yolda(0.3, () => { au.old(false); simdi('Ekmeği gördüm. Göndereni sormadım.', 5.2); }); yolda(0.56, () => { au.old(true); au.call(4, 1); for (let i = 0; i < 5; i++) setTimeout(() => { if (epi === mine) { epi.lit = i + 1; au.bowl(12 - i, 0.1); } }, 600 + i * 1500); }); yolda(0.84, () => simdi('Göl uzundu. Saçlarım ağardı.', 6));
-  yolda(1, () => { setTimeout(() => epi === mine && !epi.bowed && simdi('Hep misafirmişim.', 5), 2600); setTimeout(() => { if (epi === mine) epi.ask = true; }, 7400); setTimeout(() => epi === mine && !epi.bowed && drop('bow'), 11000); setTimeout(() => epi === mine && bow(), 46000); });
+  epi.ses = (n, u) => { if (n === 'gir') { au.smp('dalis', 0.16, { rate: 1.3, len: 0.7 }); au.smp('gicirti', 0.07, { rate: 0.8 }); if (epi.bas) { epi.elle = true; epi.ipucu = 0; drop(null); } } else { au.smp('sicra', 0.13 + 0.1 * u, { rate: 0.9, len: 0.9 }); au.smp('kabar', 0.06, { at: 0.12 }); au.smp('tahta', 0.09, { at: 0.05, rate: 0.7 }); } };
+  const yolda = (y, f) => epi.olay.push({ y, f: () => epi === mine && f() }), simdi = (m, d) => { say(m); au.speak(m); epi.sonra(d, () => say('')); };
+  yolda(0.3, () => { au.old(false); simdi('Aç kaldığım hiçbir yer olmamış.', 5.2); }); yolda(0.56, () => { au.old(true); au.call(4, 1); for (let i = 0; i < 5; i++) epi.sonra(0.6 + i * 1.5, () => { epi.lit = i + 1; au.bowl(12 - i, 0.1); }); }); yolda(0.84, () => simdi('Göl uzundu. Saçlarım ağardı.', 6));
+  yolda(1, son);
 }
-// Son hareket oyuncunundur: eğilir, cevap verir, nefesini bırakır
-function bow() {
-  if (!epi || epi.bowed) return; epi.bowed = true; drop(null); const mine = epi, at = (t, f) => setTimeout(() => epi === mine && f(), t * 1000), tell = (t, m, d) => { at(t, () => { say(m); au.speak(m); }); at(t + d, () => say('')); };
-  tell(6.4, 'Allah’ım, buradayım.', 5.6); at(12, () => au.old(false, 1.3)); at(12.6, () => au.son());
-  // Oyunun ilk sorusu bir kez daha sorulur. Bu kez cevabı vardır
-  const ay = $('#ayet'), kat = (n) => ay.children[n].classList.add('show'); at(17, () => { ay.hidden = false; void ay.offsetWidth; kat(0); }); at(23.4, () => ay.children[0].classList.remove('show')); at(25, () => { ay.classList.add('on'); epi.sessiz = true; }); at(26.4, () => kat(1)); at(31, () => kat(2)); at(34.5, () => kat(3));
-  at(47, () => { for (const q of ay.children) q.classList.remove('show'); ay.classList.remove('on'); }); at(50.5, () => { ay.hidden = true; }); at(52, () => { $('#end').hidden = false; });
+// Yolun sonu: soru yeniden sorulur. Eğilen artık oyuncu değil, kızın kendisidir
+function son() {
+  drop(null); const at = (t, f) => epi.sonra(t, f), tell = (t, m, d) => { at(t, () => { say(m); au.speak(m); }); at(t + d, () => say('')); }, ay = $('#ayet'), kat = (n) => ay.children[n].classList.add('show');
+  tell(2.6, 'Hep misafirmişim.', 5); at(9.2, () => { ay.hidden = false; void ay.offsetWidth; kat(0); });
+  at(13.6, () => { epi.bowed = true; }); at(16.6, () => ay.children[0].classList.remove('show')); tell(20.2, 'Allah’ım, buradayım.', 5.6);
+  at(25.6, () => au.old(false, 1.3)); at(26.2, () => au.son()); at(27.6, () => { ay.classList.add('on'); epi.sessiz = true; }); at(29, () => kat(1)); at(33.6, () => kat(2)); at(37.1, () => kat(3));
+  at(49.6, () => { for (const q of ay.children) q.classList.remove('show'); ay.classList.remove('on'); }); at(53, () => { ay.hidden = true; }); at(54, () => { $('#end').hidden = false; $('#words button')?.focus({ preventScroll: true }); });
 }
 // Fener suya bırakılınca duyulan sözler. Son ayet burada değildir: o yalnız nefes bırakılınca gelir
 const AYET = [['Kâf, 16', 'Biz ona şah damarından daha yakınız.'], ['Duhâ, 3', 'Rabbin seni bırakmadı, sana darılmadı da.'], ['Ra’d, 28', 'Kalpler ancak Allah’ı anmakla huzur bulur.']], FECR = 'Ey huzura ermiş nefis! Rabbine dön.';
 // Bitişin sırası: ayetler, son nefes, Fecr, sessizlik; en sonda karanlıkta jenerik
 function bitis(word) {
-  const mine = epi, d = $('#cred'), id = [], at = (t, f) => id.push(setTimeout(() => epi === mine && f(), t * 1000)); let jen = false;
-  const end = () => { id.forEach(clearTimeout); au.sonBit(); d.classList.remove('show'); removeEventListener('keydown', skip); setTimeout(() => { d.hidden = true; if (epi !== mine) return; $('#fin').hidden = false; $('#fin-stats').textContent = `${sim.memories.size} / 5 ${dil.ad === 'en' ? 'memories' : 'anı'}. ` + (net.world.lights > 1 ? dil.ad === 'en' ? `With yours, ${sayi(net.world.lights)} lanterns are on the water.` : `Suda seninle birlikte ${sayi(net.world.lights)} fener var.` : t('Suda ilk fener senin.')); }, 1400); };
+  const mine = epi, d = $('#cred'), id = [], at = (t, f) => id.push(epi.sonra(t, f)); let jen = false;
+  const end = () => { id.forEach((q) => { q.iptal = true; }); au.sonBit(); d.classList.remove('show'); removeEventListener('keydown', skip); setTimeout(() => { d.hidden = true; if (epi !== mine) return; $('#fin').hidden = false; $('#fin-stats').textContent = `${sim.memories.size} / 5 ${dil.ad === 'en' ? 'memories' : 'anı'}. ` + (net.world.lights > 1 ? dil.ad === 'en' ? `With yours, ${sayi(net.world.lights)} lanterns are on the water.` : `Suda seninle birlikte ${sayi(net.world.lights)} fener var.` : t('Suda ilk fener senin.')); }, 1400); };
   const skip = (e) => { if (!e.repeat && jen) end(); }, page = (s0, small, big, dur) => { at(s0, () => { d.children[0].textContent = t(small); d.children[1].textContent = t(big); d.classList.add('show'); }); at(s0 + dur, () => d.classList.remove('show')); };
   d.hidden = false; d.style.pointerEvents = d.style.background = ''; au.sonBit(); at(0.6, () => au.son());
   AYET.forEach(([k, m], i) => { page(1.6 + i * 7.4, k, m, 6.2); at(2.5 + i * 7.4, () => au.speak(m, { gain: 0.9 })); }); at(24.6, sonNefes);
   // Son nefes: bu kez sonuna kadar tutulur ve bırakması söylenir. Bırakınca göl aydınlanır, söz uzaklaşarak yinelenir
   function sonNefes() {
-    let k = 0, tut = 0, bos = 0, st = 0, bek = 0, kalp = 0; const yaz = (m) => { d.children[0].textContent = ''; d.children[1].textContent = t(m); d.classList.add('show'); }; yaz('Son bir kez, nefesini tut.'); drop('sonnefes'); au.sonKis(0.5);
+    let k = 0, tut = 0, tuttu = false, bos = 0, st = 0, bek = 0, kalp = 0; const yaz = (m) => { d.children[0].textContent = ''; d.children[1].textContent = t(m); d.classList.add('show'); }; yaz('Son bir kez, nefesini tut.'); drop('sonnefes'); au.sonKis(0.5);
     mine.nefes = (dt) => {
       const i = inp.read(), h = !!(i.hold || i.jump || i.act || mine.press);
       if (st === 0) {
-        if (h) { if (!tut) { tut = 1; au.breath(true, 1); drop(null); } k = Math.min(1, k + dt / 6.5); if (k > 0.12) d.classList.remove('show'); if ((kalp -= dt) < 0) { kalp = 0.95 - 0.35 * k; au.thud(0.1 + 0.25 * k); if (k > 0.5) buzz(12); } } else { if (tut) { tut = 0; au.breath(false, 0.5); yaz('Son bir kez, nefesini tut.'); drop('sonnefes'); } k = Math.max(0, k - dt * 0.6); bos += dt; }
+        if (h) { if (!tut) { tut = 1; tuttu = true; au.breath(true, 1); drop(null); } k = Math.min(1, k + dt / 6.5); if (k > 0.12) d.classList.remove('show'); if ((kalp -= dt) < 0) { kalp = 0.95 - 0.35 * k; au.thud(0.1 + 0.25 * k); if (k > 0.5) buzz(12); } } else { if (tut) { tut = 0; au.breath(false, 0.5); yaz('Son bir kez, nefesini tut.'); drop('sonnefes'); } k = Math.max(0, k - dt * 0.6); bos += dt; }
         mine.nef = k; if (k >= 1 || bos > 28) { st = 1; drop(null); yaz('Artık nefesini bırakabilirsin.'); au.speak('Artık nefesini bırakabilirsin.', { gain: 0.9 }); }
-      } else { bek += dt; if ((!h && bek > 0.4) || bek > 15) { mine.nefes = null; mine.ver = mine.last = mine.t; au.breath(false, 1.4); au.bowl(0, 0.16); au.bowl(7, 0.12, { at: 0.4 }); au.bowl(12, 0.1, { at: 0.9 }); buzz(40); au.sonKis(0.3); d.classList.remove('show');
+      } else { bek += dt; if ((!h && bek > (tuttu ? 0.4 : 4)) || bek > 15) { mine.nefes = null; mine.ver = mine.last = mine.t; au.breath(false, 1.4); au.bowl(0, 0.16); au.bowl(7, 0.12, { at: 0.4 }); au.bowl(12, 0.1, { at: 0.9 }); buzz(40); au.sonKis(0.3); d.classList.remove('show');
         for (let n = 0; n < 7; n++) at(1.8 + n * 2.3, () => au.yanki(FECR, n)); page(2.4, 'Fecr, 27 ve 28', FECR, 11); at(17.5, () => { R.fadeT = 0; au.sonKis(0.12); }); at(22, jenerik); } }
     };
   }
@@ -418,7 +413,7 @@ function bitis(word) {
 }
 WORDS.forEach((w, i) => $('#words').append(el('button', { textContent: w, onclick: async () => {
   $('#end').hidden = true; epi.place(); au.bowl(12, 0.2); au.bowl(19, 0.1, { at: 0.3 }); au.splash(0.25); const r = await net.light(i); if (r) net.world.lights = r.lights;
-  setTimeout(() => epi && bitis(w), 6000 * EP);
+  epi?.sonra(6 * EP, () => bitis(w));
 } })));
 
 topla($('#ui')); dilSec(dil.ad);
@@ -429,7 +424,7 @@ function drop(kind) {
   if (kind === shown) return; shown = kind; const d = $('#drop'); d.classList.toggle('show', !!kind); $('#b-hold').classList.toggle('call', kind === 'hold' || kind === 'swim' || kind === 'finale');
   if (!kind) return; d.classList.add('small');
   const key = inp.isTouch ? (sv.btn ? 'Nefes düğmesini' : 'Ekranın sağ yarısını') : 'Shift tuşunu', how =
-    kind === 'izle' ? 'Işığı izle.' : kind === 'hold' ? `${key} basılı tut` : kind === 'swim' ? 'Nefesini tut, su gelsin. Yüz.' : kind === 'finale' ? 'Nefesini tut' : kind === 'grab' ? (inp.isTouch ? (sv.btn ? 'El düğmesiyle al, bırak ya da tutup çek.' : 'Sağa dokun: al, bırak. Kulba yakınken basılı tutup sürükle: çek.') : 'E ile al, bırak ya da basılı tutup çek.') : kind === 'climb' ? (inp.isTouch ? (sv.btn ? 'Zıpla ve tutun. Sol kolu yukarı it, tırman.' : 'Yukarı kaydırıp tutun. Solda yukarı sürükle, tırman.') : 'Zıpla ve tutun. Yukarı tuşuyla tırman, boşlukla atla.') : kind === 'kurek' ? (inp.isTouch ? 'Dokunup tut, küreği çek. Bırak, dönsün.' : 'Boşluk tuşunu basılı tut, küreği çek. Bırak, dönsün.') : kind === 'bow' ? (inp.isTouch ? 'Dokun ve basılı tut, eğil.' : 'Aşağı tuşunu basılı tut, eğil.') : kind === 'egil' ? (inp.isTouch ? 'Solda aşağı sürükle, eğil.' : 'Aşağı tuşunu basılı tut, eğil.') : kind === 'hide' ? `${key} basılı tut` : kind === 'sonnefes' ? (inp.isTouch ? 'Dokun ve basılı tut.' : 'Shift tuşunu basılı tut.') : kind === 'sofra' ? 'Sofranın yanına git.' : kind === 'sofraegil' ? (inp.isTouch ? 'Solda aşağı sürükle, eğil ve öyle kal.' : 'Aşağı tuşunu basılı tut, eğil ve öyle kal.') : kind === 'bin' ? (inp.isTouch ? (sv.btn ? 'El düğmesiyle bin.' : 'Sağa dokun, bin.') : 'E ile bin.') : kind === 'indir' ? (inp.isTouch ? 'Solda aşağı sürükle ve tut. Yükü indir.' : 'Dur, aşağı tuşunu basılı tut. Yükü indir.') : kind === 'walk' ? (inp.isTouch ? 'Solda sağa sürükle.' : 'Ok tuşlarıyla yürü.') : 'Yürü'; $('#drop-how').textContent = t(how);
+    kind === 'hold' ? `${key} basılı tut` : kind === 'swim' ? 'Nefesini tut, su gelsin. Yüz.' : kind === 'finale' ? 'Nefesini tut' : kind === 'grab' ? (inp.isTouch ? (sv.btn ? 'El düğmesiyle al, bırak ya da tutup çek.' : 'Sağa dokun: al, bırak. Kulba yakınken basılı tutup sürükle: çek.') : 'E ile al, bırak ya da basılı tutup çek.') : kind === 'zipla' ? (inp.isTouch ? (sv.btn ? 'Zıpla düğmesine bas.' : 'Sağda yukarı kaydır, zıpla.') : 'Boşluk tuşuyla zıpla.') : kind === 'al' ? (inp.isTouch ? (sv.btn ? 'El düğmesiyle al.' : 'Sağa dokun, al.') : 'E ile al.') : kind === 'kol' ? (inp.isTouch ? (sv.btn ? 'El düğmesiyle kolu çek.' : 'Sağa dokun, kolu çek.') : 'E ile kolu çek.') : kind === 'sus' ? `Dur. ${key} basılı tut` : kind === 'climb' ? (inp.isTouch ? (sv.btn ? 'Zıpla ve tutun. Sol kolu yukarı it, tırman.' : 'Yukarı kaydırıp tutun. Solda yukarı sürükle, tırman.') : 'Zıpla ve tutun. Yukarı tuşuyla tırman, boşlukla atla.') : kind === 'kurek' ? (inp.isTouch ? 'Dokunup tut, küreği çek. Bırak, dönsün.' : 'Boşluk tuşunu basılı tut, küreği çek. Bırak, dönsün.') : kind === 'egil' ? (inp.isTouch ? 'Solda aşağı sürükle, eğil.' : 'Aşağı tuşunu basılı tut, eğil.') : kind === 'hide' ? `${key} basılı tut` : kind === 'sonnefes' ? (inp.isTouch ? 'Dokun ve basılı tut.' : 'Shift tuşunu basılı tut.') : kind === 'sofra' ? 'Sofranın yanına git.' : kind === 'sofraotur' ? 'Sofranın başında dur. Otur.' : kind === 'bin' ? (inp.isTouch ? (sv.btn ? 'El düğmesiyle bin.' : 'Sağa dokun, bin.') : 'E ile bin.') : kind === 'indir' ? (inp.isTouch ? 'Solda aşağı sürükle ve tut. Yükü indir.' : 'Dur, aşağı tuşunu basılı tut. Yükü indir.') : kind === 'walk' ? (inp.isTouch ? 'Solda sağa sürükle.' : 'Ok tuşlarıyla yürü.') : 'Yürü'; $('#drop-how').textContent = kind === 'sus' ? `${t('Dur.')} ${t(how.slice(5))}` : t(how);
 }
 let cardT; function card(a, b) { const c = $('#card'); c.replaceChildren(el('b', { textContent: a }), el('span', { textContent: b })); c.classList.add('show'); clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('show'), 6000); }
 let slideT = 0, hold0 = 0, near = null;
@@ -437,25 +432,25 @@ const NEAR = { al: 'Al', dik: 'Dik', birak: 'Bırak', kol: 'Çek', tut: 'Tut', f
 function act() { const n = sim.near; if (n === near) return; near = n; inp.near = n; const b = $('#b-act'); b.classList.toggle('off', !n); b.querySelector('span').textContent = t(NEAR[n] || 'El'); }
 function guide(dt) {
   if (T < titleT) return;
-  if (sim.pro) { const q = sim.pro, E = L.pro, x = sim.p.x; act(); if (q.st !== 'ev') return drop(null); evT = Math.abs(sim.p.vx) < 10 ? evT + dt : 0; return drop(q.n === 1 ? (Math.abs(x - E.yatak) < 40 && q.t > 1.5 ? 'walk' : sim.near === 'al' ? 'grab' : q.fener && !sim.past && x > E.fener - 60 ? 'hold' : null) : (q.loops > 0 || q.t > 16) && !sim.p.low ? (Math.abs(x - E.masa) < 90 ? (evT > 0.5 ? 'sofraegil' : null) : q.loops > 0 ? 'sofra' : null) : null); }
-  if (vexT > 0 && !sim.p.low) { vexT -= dt; act(); return drop('egil'); }
+  if (sim.pro) { const q = sim.pro, E = L.pro, x = sim.p.x; act(); if (q.st !== 'ev') return drop(null); evT = Math.abs(sim.p.vx) < 10 ? evT + dt : 0; return drop(q.n === 1 ? (Math.abs(x - E.yatak) < 40 && q.t > 1.5 ? 'walk' : sim.near === 'al' ? 'al' : !sim.past && x > E.fener - 60 && (q.fener || q.dene > 0 || q.bekle !== undefined) ? 'hold' : null) : Math.abs(x - E.yatak) < 60 && q.loops === 0 && q.t > 7 ? 'walk' : q.loops > 0 || q.t > 22 ? (Math.abs(x - E.masa) < 90 ? (evT > 0.4 ? null : 'sofraotur') : 'sofra') : null); }
+  if (vexT > 0) { vexT -= dt; act(); return drop(sim.past ? null : 'sus'); } if (sim.p.bound > 1.2) { act(); return drop(sim.past ? null : 'sus'); }
   // vicdan: yalnız durana sorar
   stT = sim.p.ground && Math.abs(sim.p.vx) < 5 && !sim.past && !sim.dead && !cur && clk > hear ? stT + dt : 0; if (stT > 1.9) { const z = L.quiet.findIndex((q) => sim.p.x > q.x0 && sim.p.x < q.x1); if (z >= 0) once('v' + z, L.quiet[z].text); }
   const d = $('#drop'); 
   L.sofralar.forEach((q, i) => { if (q.text && Math.abs(sim.p.x - q.x) < 70 && Math.abs(sim.p.y - q.y) < 60) once('sofra' + i, q.text); });
   L.thoughts.forEach((q, i) => { if (q.text && sim.p.x > q.x && sim.p.x < q.x + 260) once('t' + i, q.text); });
   if (sim.belly) { const b = sim.belly; drop(b.t > 4 && b.still < 1.6 ? 'hold' : null); if (b.t > 1.8) once('b1', 'Üç karanlık. Gece, deniz, balığın karnı.', 3600); if (b.still > 0.7 && b.t > 6.4) once('b3', 'Ben zalimlerden oldum.', 3400); if (b.strug > 7) once('b2', 'Dursan?', 3000); return; }
-  if (sim.finale || sim.san) return drop(null);
+  if (sim.finale || sim.san) return drop(null); if (sim.drow > 0.35 && !seen.has('uyu')) { seen.add('uyu'); hiss('Uyu. Daha çok vakit var.'); }
   if (sim.yk?.zor && sim.yk.st === 'sirt' && sim.yk.agir > 0.74 && sv.yukol > 0 && !sim.dead) { act(); return drop('indir'); } // ilk seferinde kendi bulsun, bir kez battıysa söyle
   if (sim.near === 'bin' && !sim.dead) { act(); return drop('bin'); }
-  act(); const h = L.hints.find((q) => sim.p.x > q.x0 && sim.p.x < q.x1); drop(h && !sim.past && !sim.dead && sim.p.ground ? h.kind : izT > 0 && izT < 4.8 && !sim.dead ? 'izle' : null);
+  act(); const h = L.hints.find((q) => sim.p.x > q.x0 && sim.p.x < q.x1); drop(h && !sim.past && !sim.dead && sim.p.ground ? h.kind : null);
 }
 
 // ── Döngü: sabit adımlı benzetim, serbest çizim
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = last ? (now - last) / 1000 : 1 / 60; last = now; const dt = Math.min(0.05, raw); T += dt;
-  if (epi) { if (!epi.bowed && !epi.ask) { const i = inp.read(); epi.bas = !!(Math.abs(i.x) > 0.3 || i.hold || i.act || i.jump || epi.press); } if (epi.ask && !epi.bowed) { const i = inp.read(); epi.k = i.y > 0.45 || i.hold || i.act || epi.press ? (epi.k || 0) + dt : Math.max(0, (epi.k || 0) - dt * 2); if (epi.k > 1.1) bow(); } epi.nefes?.(dt); if (!epi) return; epi.draw(dt / EP, T); au.on && au.update(sim, dt, 4, true); return; }
+  if (epi) { if (!epi.bowed) { const i = inp.read(); epi.bas = !!(Math.abs(i.x) > 0.3 || i.hold || i.act || i.jump || epi.press); } epi.ilerle(dt); if (!epi) return; epi.nefes?.(dt); if (!epi) return; inp.done(); epi.draw(dt / EP, T); au.on && au.update(sim, dt, 4, true); return; }
   if (mode === 'play') {
     const i = inp.read(); const pace = flow(dt); voice(dt); acc += dt * pace;
     if (acc >= K.DT) inp.done(); while (acc >= K.DT) { sim.step(i); acc -= K.DT; if (sim.events.length) { const ev = sim.events.splice(0); ev.forEach(onEvent); } if (sim.ended) break; }

@@ -14,7 +14,7 @@ export const TUR = {
 };
 
 // Dünyadaki boyları tek ölçüye bağlıdır: kız 34. Aslanın omzu başını, sırtlanınki çenesini, devenin sırtı iki katını bulur
-export const BOY = { aslan: 0.72, sirtlan: 0.68, deve: 0.64, at: 0.64, koyun: 0.58 };
+export const BOY = { aslan: 0.72, sirtlan: 0.54, deve: 0.64, at: 0.64, koyun: 0.58 };
 
 function ik(ax, ay, bx, by, l1, l2, dir) {
   const dx = bx - ax, dy = by - ay, d = clamp(Math.hypot(dx, dy), Math.abs(l1 - l2) + 0.5, l1 + l2 - 0.15), a = Math.atan2(dy, dx), k = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)) * dir;

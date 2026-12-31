@@ -8,7 +8,7 @@ Silüetten bir dünya, tek bir düğme: nefesini tut. Tutunca dün gelir, bırak
 
 > A silhouette world and a single button: hold your breath. Yesterday returns while you hold it. A puzzle platformer about a girl searching for the owner of the house she woke up in. Turkish voice, Turkish and English subtitles.
 
-Bir evden çıkan küçük bir kızın, o evin sahibini arayışı. On bölüm, 69 oda. Limbo'dan ilham alan, bulmacalı bir platform oyunu. Adı *nefes* ve *nefs* sözcüklerinin ikisini de taşır; adres bu yüzden `/nefs/`.
+Bir evden çıkan küçük bir kızın, o evin sahibini arayışı. On bölüm, 62 oda. Limbo'dan ilham alan, bulmacalı bir platform oyunu. Adı *nefes* ve *nefs* sözcüklerinin ikisini de taşır; adres bu yüzden `/nefs/`.
 
 ![Oyundan bir kare: sisli bir yamaçta yürüyen kız](tanitim.jpg)
 

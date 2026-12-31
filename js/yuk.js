@@ -24,7 +24,7 @@ export function yukAdim(s, inp, dt) {
     if (p.ground && p.state === 'free' && !p.low && Math.abs(p.x - k.x) < 26) { s.near = 'al'; if (e) { k.st = 'sirt'; k.t = 0; p.eg = 0.46; s.emit('yukal', { n: -1 }); } }
   } else if (k.st === 'sal') { k.agir = Math.max(0, k.agir - dt * 0.8); if (k.t > 2.6 && !k.haf) { k.haf = true; s.emit('yukhafif'); } }
   // İpi çeken görünmez. Yükü geride bırakanı da, yalnız yükü de götürmez
-  const git = on && p.x > q.x + 22 && (k.st === 'sirt' || k.st === 'sal'), don = k.st === 'gitti', ox = q.x; if (k.st === 'sal' && q.x >= L1 && p.ground && !on && p.x > Y.e + Y.w + 12) { k.st = 'gitti'; k.t = 0; s.emit('salgit'); }
+  const git = on && (k.st === 'sal' || (k.st === 'sirt' && p.x > q.x + 22)), don = k.st === 'gitti', ox = q.x; if (k.st === 'sal' && q.x >= L1 && p.ground && !on && p.x > Y.e + Y.w + 12) { k.st = 'gitti'; k.t = 0; s.emit('salgit'); }
   q.vx = toward(q.vx, git && q.x < L1 ? (k.st === 'sal' ? 88 : 44) : don && k.t > 1.4 && q.x > Y.e + 240 ? -52 : 0, 46 * dt); q.x = clamp(q.x + q.vx * dt, L0, L1); if (q.x !== ox + q.vx * dt) { if (q.x === L1 && q.vx > 5) s.emit('salvar', { x: q.x + SALW }); q.vx = 0; }
   q.yol += Math.abs(q.x - ox); if (on) p.x += q.x - ox;
 }

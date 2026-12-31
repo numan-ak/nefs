@@ -1,4 +1,4 @@
-// Damlalar: her damlanın içinde bir güneş vardır. Damlayı tutmak isteyen onunla düşer; başını kaldıran ışığın nereden geldiğini görür
+// Damlalar: her damlanın içinde bir güneş vardır. Damlaya güvenen onunla düşer; durup bakan ışığın nereden geldiğini görür
 import { lantern, line, disc } from './art.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, ez = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
@@ -10,7 +10,7 @@ export function damlaAdim(s, inp, dt) {
   const de = (n) => { if (!s.said.has('dm' + n)) { s.said.add('dm' + n); s.emit('damla', { n }); } };
   if (p.x > D.x0 - 90) de(0);
   if (!m.acik) {
-    const dur = p.ground && Math.abs(p.vx) < 6 && !p.low && p.x < D.x0 + 4, yuk = (inp.y || 0) < -0.4; m.dur = dur ? m.dur + dt : 0; m.bak = clamp(m.bak + (dur && yuk ? dt : -dt * 1.2), 0, 2);
+    const dur = p.ground && Math.abs(p.vx) < 6 && !p.low && p.x < D.x0 + 4, hazir = dur && !inp.x && p.x > D.x0 - 130; m.dur = hazir ? m.dur + dt : 0; m.bak = clamp(m.bak + (m.dur > 0.9 ? dt * 0.9 : -dt * 1.2), 0, 2); // uçurumun başında duran, damladakinin nereden geldiğini kendisi fark eder
     if (m.bak > 1.7) { m.acik = true; s.emit('damlaAc', { x: p.x }); de(2); }
   } else { m.ac = Math.min(1, m.ac + dt * 0.42); if (p.x > D.x0 + 230) de(3); if (p.x > D.x1 - 90) de(4); }
   m.d.forEach((q, i) => {
@@ -21,14 +21,14 @@ export function damlaAdim(s, inp, dt) {
 }
 
 export function damlaCiz(R, c, ink, T) {
-  const s = R.s, D = s.L.damla, m = s.dam; if (!D || Math.abs(s.p.x - (D.x0 + D.x1) / 2) > 1100) return; const ac = ez(m.ac), ip = m.dur > 7 ? 0.5 + 0.5 * Math.sin((m.dur - 7) * 1.4 - 1.57) : 0, gz = Math.max(ac, ez(m.bak / 1.7) * 0.5, ip * 0.22), kx = (D.x0 + D.x1) / 2, ky = D.y - 620;
+  const s = R.s, D = s.L.damla, m = s.dam; if (!D || Math.abs(s.p.x - (D.x0 + D.x1) / 2) > 1100) return; const ac = ez(m.ac), gz = Math.max(ac, ez(m.bak / 1.7) * 0.5), kx = (D.x0 + D.x1) / 2, ky = D.y - 620;
   c.save(); c.lineCap = 'round';
   if (gz > 0.01) { // ışığın geldiği yer damlaların üstündedir; her damlaya aynı ışık iner
     c.save(); c.globalCompositeOperation = 'lighter'; for (const q of m.d) { const g = c.createLinearGradient(kx, ky, q.x, q.y0); g.addColorStop(0, `rgba(255,236,196,${0.34 * gz})`); g.addColorStop(1, `rgba(255,236,196,${0.05 * gz})`); c.fillStyle = g; const w = 7 + Math.sin(T * 0.7 + q.x) * 1.4; c.beginPath(); c.moveTo(kx - 20, ky); c.lineTo(kx + 20, ky); c.lineTo(q.x + w, q.y0); c.lineTo(q.x + w * 1.5, D.y); c.lineTo(q.x - w * 1.5, D.y); c.lineTo(q.x - w, q.y0); c.fill(); } c.restore();
     lantern(c, kx, ky + 60, 420 * gz, '255,238,204');
   }
   // eski bir dal: damlalar ucunda birikir
-  c.strokeStyle = c.fillStyle = ink; const by = D.y - 176; c.lineWidth = 9; c.beginPath(); c.moveTo(D.x0 - 210, D.y - 250); c.bezierCurveTo(D.x0 - 60, by - 6, D.x0 + 120, by - 22, D.x0 + 260, by); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(D.x0 + 250, by - 1); c.bezierCurveTo(D.x0 + 360, by + 14, D.x0 + 430, by - 4, D.x0 + 520, by + 8); c.stroke(); c.lineWidth = 2; c.beginPath(); c.moveTo(D.x0 + 500, by + 6); c.quadraticCurveTo(D.x0 + 560, by + 4, D.x0 + 596, by - 14); c.stroke();
+  c.strokeStyle = c.fillStyle = ink; const by = D.y - 176; c.beginPath(); c.moveTo(D.x0 - 262, D.y + 2); c.quadraticCurveTo(D.x0 - 240, D.y - 12, D.x0 - 241, D.y - 90); c.quadraticCurveTo(D.x0 - 242, D.y - 200, D.x0 - 262, D.y - 420); c.lineTo(D.x0 - 236, D.y - 420); c.quadraticCurveTo(D.x0 - 222, D.y - 300, D.x0 - 214, D.y - 262); c.lineTo(D.x0 - 196, D.y - 244); c.quadraticCurveTo(D.x0 - 212, D.y - 200, D.x0 - 211, D.y - 90); c.quadraticCurveTo(D.x0 - 211, D.y - 12, D.x0 - 184, D.y + 2); c.fill(); c.lineWidth = 9; c.beginPath(); c.moveTo(D.x0 - 218, D.y - 254); c.bezierCurveTo(D.x0 - 60, by - 6, D.x0 + 120, by - 22, D.x0 + 260, by); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(D.x0 + 250, by - 1); c.bezierCurveTo(D.x0 + 360, by + 14, D.x0 + 430, by - 4, D.x0 + 520, by + 8); c.stroke(); c.lineWidth = 2; c.beginPath(); c.moveTo(D.x0 + 500, by + 6); c.quadraticCurveTo(D.x0 + 560, by + 4, D.x0 + 596, by - 14); c.stroke();
   m.d.forEach((q, i) => {
     const sal = R.ruzgar(q.x) * 1.6 + Math.sin(T * 0.9 + i) * 0.7, top = by + (i < 3 ? -19 + Math.abs(i - 1.6) * 4 : 1), u = q.y0 - 6; c.strokeStyle = ink; c.lineWidth = 1.7; c.beginPath(); c.moveTo(q.x - 16, top); c.quadraticCurveTo(q.x - 3 + sal * 0.4, lerp(top, u, 0.4), q.x + sal, u); c.stroke(); c.lineWidth = 0.9; c.beginPath(); c.moveTo(q.x - 6, lerp(top, u, 0.42)); c.lineTo(q.x - 15 + sal, lerp(top, u, 0.66)); c.stroke();
     if (q.st === 2) { if (m.acik) return; q.yn = Math.min(1, (q.yn || 0) + 0.002); lantern(c, q.x + sal, u + 2, 5 * q.yn, '200,220,255'); return; }

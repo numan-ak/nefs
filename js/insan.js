@@ -1,5 +1,5 @@
 // Kalabalık: her biri ayrı biri. Başlarını ve gövdelerini baktıkları yere çevirirler
-import { line, disc, rng } from './art.js';
+import { line, disc } from './art.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 // q: { x, y, h, tip, yon (yumuşatılmış, -1..1), bas (baş açısı), kol: 0 yanda 1 göğüste 2 gözüne siper 3 gösterir, uz }
 export function insan(c, q, ink, isik, T) {
@@ -16,11 +16,4 @@ export function insan(c, q, ink, isik, T) {
   if (q.tip === 1) { c.beginPath(); c.moveTo(1.8, -5.1); c.bezierCurveTo(-3, -6.4, -5, -2.4, -4.4, 1); c.quadraticCurveTo(-4.6, 5, -6, 7.4); c.lineTo(3, 6.8); c.quadraticCurveTo(0.4, 4.6, 1.2, 2.4); c.quadraticCurveTo(2.4, -1.6, 1.8, -5.1); c.fill(); } else if (q.tip === 2) { c.beginPath(); c.moveTo(-3.9, -1.9); c.quadraticCurveTo(-3.6, -5.8, 0.4, -5.7); c.quadraticCurveTo(3.4, -5.6, 3.7, -3); c.lineTo(6, -2.4); c.lineTo(5.8, -1.8); c.lineTo(-3.9, -1.6); c.fill(); } else if (q.tip === 3) { disc(c, -3.6, -2.2, 2.1); c.beginPath(); c.ellipse(-0.6, -2.4, 3.7, 3, -0.2, 0, TAU); c.fill(); } else if (q.tip === 4) { c.beginPath(); c.ellipse(-0.5, -2.7, 3.5, 2.6, -0.25, 0, TAU); c.fill(); } else { c.fillRect(-4.6, -3.4, 9.6, 0.9); c.beginPath(); c.moveTo(-3.1, -3); c.lineTo(-2.7, -7); c.quadraticCurveTo(0, -7.8, 2.6, -7); c.lineTo(3, -3); c.fill(); }
   if (q.goz > 0.02) { c.fillStyle = isik(q.goz); disc(c, 2.1, -0.55, 0.62, 0.42); } c.strokeStyle = isik(0.5); c.lineWidth = 0.5; c.beginPath(); c.moveTo(3.1, -2.4); c.lineTo(4.1, 0); c.moveTo(3.3, 0.8); c.lineTo(3.2, 2.6); c.stroke(); c.restore();
   c.strokeStyle = isik(0.32); c.lineWidth = 0.6; c.beginPath(); c.moveTo(sal + 2, -38); c.bezierCurveTo(sal + sw * 0.8, -37.4, sal + sw * 0.95, -36.2, sal + sw * 0.95, -32); c.stroke(); c.restore();
-}
-// Kürsünün önündekiler: sen ayaktayken gözlerini senden ayırmaz, sen eğilince birer birer dönüp giderler
-export function seyirciler(R, c, x0, x1, ink, sun, T, past) {
-  const s = R.s, K = s.kur; if (!K || past || x1 < K.x - 420 || x0 > K.x + 200) return; const p = s.p, dt = clamp(T - (R.syT ?? T), 0, 0.05); R.syT = T; const S = (R.sy ||= Array.from({ length: 13 }, (_, i) => { const r = rng(i * 13 + 5); return { bx: K.x - 246 + i * 18.4 + (r() - 0.5) * 9, x: 0, y: K.y0 + (i % 2 ? 0.5 : -1.5), h: 43 + r() * 8, tip: [0, 1, 2, 3, 4, 1, 0, 3, 2, 1, 4, 0, 1][i], yon: 1, bas: 0, ilgi: 1, gec: r() * 1.4, kol0: [2, 0, 3, 1, 0, 2, 0, 1, 3, 0, 2, 0, 1][i], goz: 0, arka: i % 2 }; }));
-  const ust = p.ground && Math.abs(p.y - K.y) < 4 && p.x > K.x - 8 && p.x < K.x + K.w + 8, secde = ust && p.low; R.syS = secde ? (R.syS || 0) + dt : Math.max(0, (R.syS || 0) - dt * 1.5); const E = (a) => 1 - Math.exp(-dt * a);
-  for (const q of S) { const il = R.syS > 0.5 + q.gec || p.x > K.x + K.w + 30 ? 0 : 1; q.ilgi = lerp(q.ilgi, il, E(2.2)); q.x = q.bx - (1 - q.ilgi) * 16; const dx = p.x - q.x, dy = p.y - 26 - (q.y - q.h * 0.94), y = q.ilgi > 0.5 ? clamp(dx / 16, -1, 1) : -1; q.yon = lerp(q.yon, Math.abs(y) < 0.25 ? 0.25 * (Math.sign(y) || 1) : y, E(4.2)); const a = Math.atan2(dy, Math.max(14, Math.abs(dx))); q.bas = lerp(q.bas, q.ilgi > 0.5 ? clamp(a, -1.15, 0.8) : 0.3, E(5)); q.kol = q.ilgi > 0.6 && Math.abs(dx) > 24 ? (ust && K.y < K.y0 + 40 ? q.kol0 : q.kol0 === 3 ? 0 : q.kol0 === 2 ? 0 : q.kol0) : 0; q.goz = lerp(q.goz, q.ilgi > 0.5 ? 0.85 : 0, E(3)); }
-  const is = (a) => `rgba(${sun.map(Math.round).join()},${a})`; for (const k of [1, 0]) for (const q of S) if (q.arka === k) { c.save(); if (k) c.globalAlpha = 0.82; insan(c, q, ink, is, T); c.restore(); }
 }

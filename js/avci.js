@@ -17,7 +17,8 @@ export function avcilar(s, dt) {
     const seen = p.x > hu.x0 - 260 && p.x < hu.x1, tr = s.crates.find((c) => c.trap); hu.t += dt; hu.duy ??= 0; hu.yor ??= 0; hu.hz ??= 0; const ol = (k) => (hu.st = k, hu.t = 0);
     if (hu.st !== 'av') { hu.hz = 0; hu.at = 0; hu.cev = 0; hu.kay = false; hu.yor = Math.max(0, hu.yor - dt * 0.1); }
     if (hu.st === 'uyku') { // kulağı uyumaz: ses arttıkça ve yaklaştıkça başını kaldırır, sonra uyanır
-      const ses = gurultu(s), r = 105 + 175 * ses, o = hu.duy; hu.duy = clamp(hu.duy + (seen && m < r ? (m < 95 ? 6 : 1.4 + 3.4 * (1 - m / r)) : -0.35) * dt, 0, 1);
+      const ses = gurultu(s), r = hu.bait ? 430 : 105 + 175 * ses, o = hu.duy; // yem odasındaki aç: kokuyu uzaktan alır
+      hu.duy = clamp(hu.duy + (seen && m < r ? (m < 95 ? 6 : 1.4 + 3.4 * (1 - m / r)) : -0.35) * dt, 0, 1);
       if (o < 0.3 && hu.duy >= 0.3) s.emit('kulak', { x: hu.x }); if (hu.duy >= 1) { ol('uyan'); s.emit('hirla', { x: hu.x, k: 1 }); } continue;
     }
     if (hu.st === 'uyan') { hu.f = Math.sign(d) || -1; if (hu.t > 0.75) { ol('yokla'); hu.duy = 0; hu.say = 0; } continue; }
@@ -49,7 +50,7 @@ export function avcilar(s, dt) {
     if (bait && Math.abs(bait.y - hu.y) < 34 && Math.abs(bait.x - hu.x) < 30) { s.echo = null; s.emit('echoend'); s.emit('eaten', { x: bait.x, y: bait.y }); }
     hu.lost = !bait && (!seen || m > 620) ? (hu.lost || 0) + dt : 0;
     if (tr && tr.open && hu.hz < 14 && Math.abs(tr.y + tr.h - hu.y) < 6 && Math.abs(hu.x - tr.x - tr.w / 2) < 15) { tr.open = false; tr.grip = false; hu.x = tr.x + tr.w / 2; ol('kapan'); hu.v = 0; hu.at = 0; hu.hz = 0; s.emit('snared', { x: hu.x }); continue; }
-    const on = d * hu.f, alti = p.low && p.ground && hu.hz > 15; if (hiza && !alti && (hu.at > AV.GER ? on > -14 && on < 52 : on > -16 && on < 34 && !hu.cev)) { s.die('beast'); return; }
+    const on = d * hu.f, alti = p.low && p.ground && hu.at > AV.GER; if (hiza && !alti && (hu.at > AV.GER ? on > -13 && on < 44 : on > -14 && on < 29 && !hu.cev)) { s.die('beast'); return; }
     if (hu.lost > 2.4) { hu.lost = 0; ol('ara'); }
   }
 }
