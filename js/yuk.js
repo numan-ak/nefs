@@ -16,7 +16,7 @@ export function yukAdim(s, inp, dt) {
   else if (k.st === 'sirt') {
     if (k.n < 3 && p.ground && p.x > Y.par[k.n] - 4) { p.eg = 0.46; k.t = 0; s.emit('yukal', { n: k.n }); k.n++; }
     k.agir = on ? k.agir + dt * 0.082 : Math.min(0.42, k.agir + (Math.abs(p.vx) * dt) / 1500); if (on && k.agir > 0.62 && !k.zor) { k.zor = true; s.emit('yukzor'); }
-    k.ind = p.ground && Math.abs(p.vx) < 14 && (inp.y || 0) > 0.45 ? k.ind + dt : 0;
+    k.ind = p.ground && Math.abs(p.vx) < 14 && (inp.y || 0) > 0.45 ? k.ind + dt : 0; if (!on && k.ind > 0.6) { k.ind = -1.4; s.emit('yukal', { n: 0 }); } // kıyıda indiremez, daha sıkı sarılır: bırakacağı yer saldır
     if (k.ind > 0.6) { k.ind = 0; k.t = 0; k.st = on ? 'sal' : 'yer'; const x = p.x - p.face * 21; k.x = on ? clamp(x - q.x, 26, SALW - 26) : x; k.y = p.y; s.emit('yukin', { on, x }); return; }
     if (k.agir >= 1) { s.emit('yukcok', { x: p.x, y: q.y }); k.st = 'batti'; k.t = 0; s.die('drown'); return; }
   } else if (k.st === 'yer') {

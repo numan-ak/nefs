@@ -10,17 +10,17 @@ import { avcilar, tikirti } from './avci.js';
 import { yutBas, yutAdim } from './yut.js';
 import { elBas, elAdim } from './el.js';
 import { ezBas, ezAdim, ezTokmak } from './ezil.js';
-import { tasirBas, tasirAdim } from './tasir.js';
 import { kokBas, kokAdim } from './kok.js';
 
 export const K = {
   DT: 1 / 120, RUN: 140, WALK: 86, PACE: 0.68, ACC: 560, DEC: 860, AIR: 700, G: 980, JUMP: 304, HW: 6, H: 34, LOW: 17, CROUCH: 46,
-  REACH: 46, STEP: 8, BREATH: 6, REGEN: 3, FALL: 168, HARD: 124, PUSH: 62, SWIM: 112, RISE: 88, CLIMB: 60, SLIDE: 104, PUMP: 1.5,
+  REACH: 46, STEP: 8, BREATH: 6, REGEN: 4, FALL: 168, HARD: 124, PUSH: 62, SWIM: 112, RISE: 88, CLIMB: 60, SLIDE: 104, PUMP: 1.5,
   LOADJ: [1, 0.72], LOADV: [1, 0.66], DRAG: 50, // taş taşırken zıplama ve hız; sandık çekme hızı
 };
 // Her ölümün kendi süresi vardır; bir saniyeden sonra zıplamak beklemeyi keser
 export const DUR = { fish: 2.7, beast: 3.5, spike: 2.6, drown: 2.9, ball: 2, press: 3, crush: 3.1, shade: 3, vex: 2.8, maw: 2.1, fall: 2, uyku: 4.4, buried: 2, trap: 2.2 };
-export const SKY = [9, 10, 13]; // yıldızın, ayın, güneşin gökte kalışı
+export const SKY = [9, 10, 6]; // yıldızın, ayın, güneşin gökte kalışı
+const SUT = 256, GEN = 110, BOS = []; // sütun eni ve en geniş sorgu
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const toward = (v, t, d) => (v < t ? Math.min(t, v + d) : Math.max(t, v - d));
 
@@ -32,12 +32,14 @@ export class Sim {
     this.time = 0;
     this.cp = 0;
     this.deaths = 0;
-    this.memories = new Set(opts.memories || []); this.cared = new Set(opts.cared || []); this.called = new Set(opts.called || []); this.pro = null; this.sandi = new Set(); this.kacti = false;
+    this.memories = new Set(opts.memories || []); this.cared = new Set(opts.cared || []); this.called = new Set(opts.called || []); this.pro = null; this.sandi = new Set(); this.duyulan = new Set(); this.kacti = false;
     this.walls = [];
     for (let i = 1; i < level.pts.length; i++) {
       const [ax, ay] = level.pts[i - 1], [bx, by] = level.pts[i];
       if (ax === bx) this.walls.push({ x: ax, top: Math.min(ay, by), bot: Math.max(ay, by), dir: by < ay ? 1 : -1 });
     }
+    // Katılar sütun sütun dizilir: her adımda bütün dünya değil, yalnız yakını taranır
+    this.sutun = new Map(); for (const o of level.solids) for (let k = Math.floor((o.x - GEN) / SUT); k <= Math.floor((o.x + o.w) / SUT); k++) { if (!this.sutun.has(k)) this.sutun.set(k, []); this.sutun.get(k).push(o); }
     for (const w of level.waters) {
       w.floor = Math.max(...level.pts.filter((p) => p[0] >= w.x0 && p[0] <= w.x1).map((p) => p[1]));
       if (w.tower) w.floor = Math.max(w.floor, groundY(level.pts, w.x0 + 5));
@@ -56,9 +58,9 @@ export class Sim {
       x: at.x, y: at.y, vx: 0, vy: 0, face: 1, ground: true, ride: null, coyote: 0, buffer: 0,
       state: 'free', t: 0, fall: at.y, wet: 0, swim: false, push: false, run: 0, stand: 0,
     };
-    this.past = false; this.breath = this.maxBreath; this.spent = false; this.sw = 0;
+    this.past = false; this.breath = this.maxBreath; this.spent = false; this.sw = 0; this.taze = true;
     this.drown = 0; this.dead = 0; this.cause = '';
-    this.flags = { lock: false };
+    this.flags = { lock: false, duvar: at.x > this.L.marks.gulleR };
     this.fish = { on: false, x: this.L.chase.from, done: false };
     this.crates = this.L.crates.map((c) => ({ ...c, vy: 0, dx: 0, dy: 0 }));
     for (const w of this.L.waters) w.cur = w.inv ? w.floor : w.top;
@@ -73,9 +75,9 @@ export class Sim {
     this.scales = this.L.scales.map((q) => { const m = (s) => ({ x: s.x, w: s.w, y: q.y, h: 10, dy: 0, look: 'pan', plat: true }); return { ...q, d: 0, A: m(q.a), B: m(q.b) }; });
     { const k = this.L.kefe; this.kefe = k ? { ...k, d: k.max, v: 0, son: -9, A: { x: k.x, w: k.w, y: k.y + k.max, h: 10, dy: 0, look: 'pan', plat: true }, B: { x: k.kx, w: k.kw, y: k.y - k.max, h: k.kh, dy: 0, look: 'kapak', plat: true } } : null; }
     { const k = this.L.kap; this.kap = k ? { ...k, d: 0, v: 0, A: { x: k.x, w: k.w, y: k.y, h: 10, dy: 0, look: 'pan', plat: true } } : null; }
-    this.slabs = this.L.slabs.map((s) => ({ ...s, look: 'slab', t: undefined, age: 0, gone: 0 })); this.dooms = this.L.dooms.map((d) => ({ ...d, on: 0, cy: d.y - 215 })); this.vex = 0; this.said = new Set(); this.lamp = this.L.lamp && this.p.x > this.L.lamp.x1 ? 2 : 0; this.lampT = this.lamp ? 1 : 0; this.well = { st: 0, t: 0, x: this.L.well.x - 640, on: false };
+    this.slabs = this.L.slabs.map((s) => ({ ...s, look: 'slab', t: undefined, age: 0, gone: 0 })); this.dooms = this.L.dooms.map((d) => ({ ...d, on: 0, cy: d.y - 215 })); this.vex = 0; this.said = new Set(); this.lamp = this.L.lamp && this.p.x > this.L.lamp.x1 ? 2 : 0; this.lampT = this.lamp ? 1 : 0; this.lampYer = this.lamp ? { x: this.L.lamp.x + 130, y: this.L.lamp.y } : null; this.well = { st: 0, t: 0, x: this.L.well.x - 640, on: false };
     this.ezen = null; this.rec = null; this.echo = null; this.driven = false; this.trail = null; this.shade = null; this.nefs = null; this.whole = this.L.stalks.some((q) => q.son && this.p.x > q.c);
-    elBas(this); canliBas(this); damlaBas(this); yuvaBas(this); sahneBas(this); yukBas(this); yuzBas(this); tasirBas(this); kokBas(this); this.ropes = this.L.ropes.map((r) => ({ ...r, th: 0, om: 0 }));
+    elBas(this); canliBas(this); damlaBas(this); yuvaBas(this); sahneBas(this); yukBas(this); yuzBas(this); kokBas(this); this.ropes = this.L.ropes.map((r) => ({ ...r, th: 0, om: 0 }));
     this.finale = 0; this.finaleHeld = 0;
     this.san = null; this.sur = null; this.nur = 0; this.sabah = cp >= 0 && at.x > this.L.gece.son; this.gok = { st: 'bekle', t: 0, i: -1, k: 0 }; this.belly = null; this.yut = null; this.loops = 0; this.loopOpen = !!this.loopOpen || (cp >= 0 && at.x > this.L.loop.x0 + this.L.loop.len); this.far = -1e9;
   }
@@ -90,13 +92,14 @@ export class Sim {
   // Işık yalnız bakanın önünde doğar, bir yol serer, sonra batar. Güneş, ona yaklaşıldıkça batar
   gokler(dt) {
     const p = this.p, S = this.L.sky, g = this.gok, A = S.ada; if (!(p.x > S.x0 && p.x < S.x1 + 40)) { if (p.x < S.x0 && g.st !== 'cizgi') this.gok = { st: 'bekle', t: 0, i: -1, k: 0 }; return; }
+    if (g.st === 'bekle' && g.i < 0) g.t = Math.max(g.t, 0.8); // ilk ışık, varan daha durmadan doğar
     g.t += dt; const yer = !p.ground || Math.abs(p.y - S.y) > 3 ? -1 : p.x < S.x0 + 66 ? 0 : p.x > A[0][0] - 6 && p.x < A[0][1] + 6 ? 1 : p.x > A[1][0] - 6 && p.x < A[1][1] + 6 ? 2 : -1;
-    if (g.st === 'bekle') { if (yer >= 0 && g.t > (g.i < 0 ? 0.9 : 2.8)) { g.st = 'dogdu'; g.i = yer; g.k = 0; g.uz = 0; this.emit('sky', { from: -1, to: yer }); } }
+    if (g.st === 'bekle') { if (yer >= 0 && g.t > (g.i < 0 ? 0.9 : 1.6)) { g.st = 'dogdu'; g.i = yer; g.k = 0; g.uz = 0; this.emit('sky', { from: -1, to: yer }); } }
     else if (g.st === 'dogdu') {
-      const sure = g.i === 2 && this.deaths ? 8 : SKY[g.i], bas = g.i === 0 ? S.x0 + 60 : A[g.i - 1][1], son = g.i === 2 ? S.x1 : A[g.i][0], ilk = p.x - bas, yolu = clamp(ilk / (son - bas), 0, 1); g.k = Math.max(g.k + dt / sure, g.i === 2 ? yolu / 0.5 : yolu * 0.93); g.uz = Math.max(g.uz || 0, ilk); if (yolu >= 1 && yer === g.i + 1) g.k += dt * 0.5; // her adımda biraz daha batar, vardığında söner
+      const sure = SKY[g.i], bas = g.i === 0 ? S.x0 + 60 : A[g.i - 1][1], son = g.i === 2 ? S.x1 : A[g.i][0], ilk = p.x - bas, yolu = clamp(ilk / (son - bas), 0, 1); g.k = Math.max(g.k + dt / sure, g.i === 2 ? yolu / 0.5 : yolu * 0.93); g.uz = Math.max(g.uz || 0, ilk); if (yolu >= 1 && yer === g.i + 1) g.k += dt * 0.5; // her adımda biraz daha batar, vardığında söner
       if (g.i < 2) { const o = this.L.solids.find((q) => q.light === g.i); o.x = bas + clamp(g.uz - 34, 0, son - bas - 40); o.w = son - o.x; } // yol, geçilen yerden silinir
       if (g.k >= 1) { const i = g.i; g.st = i === 2 ? 'gece' : 'bekle'; g.t = 0; this.emit('sky', { from: i, to: -1 }); }
-    } else if (g.st === 'gece' && g.t > 6.5) { g.st = 'cizgi'; this.emit('sky', { from: -1, to: 3 }); }
+    } else if (g.st === 'gece' && g.t > 1.8) { g.st = 'cizgi'; this.emit('sky', { from: -1, to: 3 }); }
   }
   active(o) { if (o.kok) return !!this.flags.kok; if (o.cur) return !this.flags[o.cur]; if (o.damla !== undefined) return damlaVar(this, o); if (o.yuz !== undefined) return yuzVar(this, o); if (o.sira !== undefined) return this.past && this.kpr > o.sira; if (o.duvar) return !this.flags.duvar; if (o.agac !== undefined) return agacVar(this, o); if (o.nur) return this.nur > 0.3; if (o.light !== undefined) return this.skyPhase().i === o.light; return !o.t || (o.t === 'past') === this.past; }
   waterAt(x, y) {
@@ -116,14 +119,13 @@ export class Sim {
 
   solidsNear(x0, x1, skip) {
     const out = [];
-    for (const s of this.L.solids) if (this.active(s) && s.x < x1 && s.x + s.w > x0) out.push(s);
+    for (const s of x1 - x0 > GEN ? this.L.solids : this.sutun.get(Math.floor(x0 / SUT)) || BOS) if (s.x < x1 && s.x + s.w > x0 && this.active(s)) out.push(s);
     for (const c of this.crates) if (c !== skip && c.x < x1 && c.x + c.w > x0) out.push(c);
     for (const s of this.slabs) if (!s.gone && s.x < x1 && s.x + s.w > x0) out.push(s);
     for (const g of this.gates) if (g.h > 1 && this.active(g) && g.x < x1 && g.x + g.w > x0) out.push(g);
     for (const s of this.lifts) if (s !== skip && s.x < x1 && s.x + s.w > x0) out.push(s);
     for (const q of this.scales) for (const s of [q.A, q.B]) if (s !== skip && s.x < x1 && s.x + s.w > x0) out.push(s);
     if (this.kap && this.kap.A.x < x1 && this.kap.A.x + this.kap.w > x0 && skip !== this.kap.A) out.push(this.kap.A);
-    const bs = this.tsr; if (bs && bs.kati && bs !== skip && bs.x < x1 && bs.x + bs.w > x0) out.push(bs);
     if (this.kefe) for (const s of [this.kefe.A, this.kefe.B]) if (s !== skip && s.x < x1 && s.x + s.w > x0) out.push(s);
     const sl = this.sal; if (sl && !(this.dead && this.cause === 'drown') && sl.x < x1 && sl.x + sl.w > x0) out.push(sl);
     return out;
@@ -161,8 +163,9 @@ export class Sim {
     if (this.san) { this.sanStep(inp, dt); return; }
     if (this.sleep) { this.sleep += dt; if (this.past) this.setPast(false); if (this.sleep > DUR.uyku || (inp.jump && this.sleep > 1.6)) { this.spawn(); this.emit('spawn'); } return; }
     if (p.bound) { // vesvese kilitler: yürünmez. Yalnız susulur: nefesini tutan ona cevap vermemiş olur
-      p.bound += dt; inp = { x: 0, y: 0, hold: !!inp.hold && !inp.x && !inp.jump && p.bound > 0.35 }; if (this.past && this.time - this.sw > 0.55) { p.bound = 0; this.vex = 0; this.emit('sigin'); } else if (p.bound > 11) { this.die('vex'); return; }
+      p.bound += dt; inp = { x: 0, y: 0, hold: !!inp.hold && !inp.x && !inp.jump && p.bound > 0.35 }; if (this.past && this.time - this.sw > 0.55) { p.bound = 0; this.vex = 0; this.emit('sigin'); } else if (p.bound > 7) { this.die('vex'); return; }
     }
+    if (this.elBak > 0) this.elBak = inp.x || inp.jump ? 0 : this.elBak - dt;
     this.dur = p.ground && !inp.x && !inp.jump && Math.abs(p.vx) < 8 && p.state === 'free' ? this.dur + dt : 0; // kıpırdamadan geçen süre
     inp = yukGirdi(this, inp); this.holding(inp, dt);
     if (this.dead) return;
@@ -172,7 +175,7 @@ export class Sim {
     this.moveCrates(dt);
     this.moveStones(dt);
     this.shadows(); this.stalk(dt); if (this.dead) return; this.sanma(dt); if (this.dead || this.san) return;
-    canliAdim(this, inp, dt); if (this.dead) return; yukAdim(this, inp, dt); if (this.dead) return; tasirAdim(this, inp, dt); kokAdim(this, dt); yuzAdim(this, dt); this.trials(dt); this.swingRopes(dt); p.offT = 0; p.regrab = Math.max(0, (p.regrab || 0) - dt); if (!this.load) p.full = false;
+    canliAdim(this, inp, dt); if (this.dead) return; yukAdim(this, inp, dt); if (this.dead) return; kokAdim(this, dt); yuzAdim(this, dt); this.trials(dt); this.swingRopes(dt); p.offT = 0; p.regrab = Math.max(0, (p.regrab || 0) - dt); if (!this.load) p.full = false;
     if (p.state === 'mantle') this.mantle(dt);
     else if (p.state === 'hang') this.hang(dt);
     else if (p.state === 'cling') this.cling(inp, dt);
@@ -188,9 +191,10 @@ export class Sim {
   proStep(inp, dt) {
     const q = this.pro, L = this.L.pro, p = this.p; q.t += dt; const go = (st) => { q.st = st; q.t = 0; this.emit('pst', { st, n: q.n }); }, soz = (k) => { if (!this.said.has('e' + q.n + k)) { this.said.add('e' + q.n + k); this.emit('evsoz', { k, n: q.n }); } };
     if (!inp.hold) q.bitti = false; else if (this.breath <= 0) q.bitti = true; const h = (!!inp.hold && q.st === 'ev' && !q.bitti && this.breath > 0) || (q.st === 'cik' && q.t < 2.6); if (h !== this.past && this.time - this.sw > 0.14) { this.past = h; this.sw = this.time; this.emit(h ? 'phold' : 'prel', {}); } if (this.past) this.breath = Math.max(0, this.breath - (q.st === 'cik' ? 0 : dt)); else this.breath = Math.min(this.maxBreath, this.breath + K.REGEN * dt);
-    const act = !!inp.act, e = act && !q.ah; q.ah = act; this.near = null; const acik = q.n === 2 ? q.st !== 'don' || q.t < 1.6 : this.past; { // kapı menteşesinde döner: ağır kalkar, sonunda duvara değip hafif geri gelir
+    const act = !!inp.act, e = act && !q.ah; q.ah = act; this.near = null; if (!this.past) q.ac = false; else if (p.x > L.x1 - 34 && q.st === 'ev') { if (!q.ac) { q.ac = true; q.cev = 0; } } q.cev = (q.cev || 0) + dt; const acik = q.n === 2 ? q.st !== 'don' || q.t < 1.6 : q.st === 'cik' ? this.past : q.ac && q.cev > 0.4; // dünde kilit yoktur: kolu kendi eliyle çevirir, kapı ondan sonra açılır
+    { // kapı menteşesinde döner: ağır kalkar, sonunda duvara değip hafif geri gelir
       const u = acik ? 1 : 0, o = q.kapi; q.kv += ((u - q.kapi) * 26 - q.kv * 6.4) * dt; q.kapi += q.kv * dt; if (q.kapi < 0) { q.kapi = 0; if (q.kv < -0.5) this.emit('evcarp'); q.kv = 0; } if (q.kapi > 1.04) { q.kapi = 1.04; q.kv *= -0.3; } if (acik && o <= 0.02 && q.kapi > 0.02) this.emit('evac');
-    } q.dene = Math.max(0, q.dene - dt);
+    } { const o = q.dene; q.dene = Math.max(0, o - dt); if (o > 0.75 && q.dene <= 0.75) this.emit('evdene'); } // önce uzanır, sonra yoklar
     if (q.st === 'uyku') { // yatakta: uyur, doğrulur, örtüyü iter, ayaklarını sarkıtır, kalkar
       p.vx = 0; const o = q.t - dt, an = (t, e) => o < t && q.t >= t && this.emit(e); an(2.1, 'evdogrul'); an(2.75, 'evortu'); p.y = q.t < 2.1 ? L.y - 11 : q.t < 4 ? L.y - 15 : toward(p.y, L.y, 40 * dt); p.fall = L.y; p.x = q.t < 2.1 ? L.yatak : toward(p.x, L.yatak + 8, 30 * dt);
       if (q.t > 4.5) { p.y = L.y; p.yat = p.hide = p.low = false; p.kn = 0; go('ev'); } return;
@@ -199,14 +203,14 @@ export class Sim {
       if (q.al) { // uzanır, halkayı kavrar, kancadan kaldırır, yanına indirir
         const o = q.al; q.al += dt; p.vx = 0; p.face = 1; p.x += clamp(L.fener - 10 - p.x, -50 * dt, 50 * dt); if (o < 0.42 && q.al >= 0.42) { q.fener = 1; this.emit('evfener', { x: p.x }); } if (q.al > 1.35) q.al = 0; return;
       }
-      this.move({ x: p.x < L.x0 + 26 ? Math.max(0, inp.x || 0) : inp.x, y: inp.y, jump: inp.jump }, dt); if (q.kapi < 0.8 && p.x > L.x1 - 46) { p.x = L.x1 - 46; p.vx = Math.min(0, p.vx); if ((inp.x || 0) > 0.2 && !acik && q.dene <= 0 && (q.bekle = (q.bekle || 0) - dt) <= 0) { q.dene = 0.75; q.bekle = 1.6; this.emit('evdene'); } soz('kapi'); }
+      this.move({ x: p.x < L.x0 + 26 ? Math.max(0, inp.x || 0) : inp.x, y: inp.y, jump: inp.jump }, dt); if (q.kapi < 0.8 && p.x > L.x1 - 27) { p.x = L.x1 - 27; p.vx = Math.min(0, p.vx); if ((inp.x || 0) > 0.2 && !acik && q.dene <= 0 && (q.bekle = (q.bekle || 0) - dt) <= 0) { q.dene = 1.05; q.bekle = 2.4; } soz('kapi'); }
       if (Math.abs(p.x - L.masa) < 60) soz('sofra'); if (p.x > L.masa + 74) soz('cagir');
       if (q.n === 1 && !q.fener && Math.abs(p.x - L.fener) < 26) { this.near = 'al'; if (e) q.al = 0.001; }
-      if (q.n === 1 && !q.fener && p.x > L.x1 - 45) { q.al = 0.001; return; }
-      if (p.x > L.x1 - 28) { if (q.n === 1) go('cik'); else { q.st = 'don'; q.t = 0; this.emit('evgec'); } }
+      if (q.n === 1 && !q.fener && p.ground && p.x > L.fener - 12) { q.al = 0.001; return; } // kapıya fenersiz varmaz
+      if (p.x > L.x1 - 25) { if (q.n === 1) go('cik'); else { q.st = 'don'; q.t = 0; this.emit('evgec'); } }
       if (q.n === 2) { q.diz = q.t > 1 && p.ground && !inp.x && !inp.jump && Math.abs(p.vx) < 8 && Math.abs(p.x - L.masa) < 74 ? q.diz + dt : 0; if (q.diz > 1.1) go('son'); }
     } else if (q.st === 'don') { this.evdenCik(q, L, dt); if (q.t > 1.75) { q.st = 'ev'; q.t = 9; q.gec = 0; q.loops++; p.x = L.x0 + 30; p.vx = 0; p.face = 1; this.emit('evdon', { n: q.loops }); }
-    } else if (q.st === 'cik') { this.evdenCik(q, L, dt); if (q.t > 6.4) { this.pro = null; this.past = false; this.spawn(-1); this.emit('basla'); } } else if (q.st === 'son') { p.vx = 0; p.low = p.hide = true; p.x = toward(p.x, L.masa - 46, 40 * dt); p.face = 1; if (q.t > 17) { this.ended = true; this.emit('end'); } }
+    } else if (q.st === 'cik') { this.evdenCik(q, L, dt); if (q.t > 3.6) { this.pro = null; this.past = false; this.spawn(-1); this.emit('basla'); } } else if (q.st === 'son') { p.vx = 0; p.low = p.hide = true; p.x = toward(p.x, L.masa - 46, 40 * dt); p.face = 1; if (q.t > 17) { this.ended = true; this.emit('end'); } }
   }
   // Eşikten geçer: kapının önünde sırtını döner, içeri değil ışığa doğru yürür
   evdenCik(q, L, dt) { const p = this.p; p.x = toward(p.x, L.x1 - 21, 46 * dt); p.vx = q.t < 1.7 ? 40 : 0; p.face = 1; p.y = L.y; q.gec = clamp((q.t - 0.15) / 1.45, 0, 1); }
@@ -230,12 +234,17 @@ export class Sim {
     b.still = busy ? Math.max(0, b.still - dt * 2.5) : Math.min(b.t > 9.6 ? 99 : 1.5, b.still + dt * (inp.hold ? 1.5 : 1)); // önce itiraf, sonra yol
     if (o < 1.6 && b.still >= 1.6) this.emit('tasiniyor'); b.strug = busy ? b.strug + dt : b.strug;
     p.vx = p.vy = 0; p.ground = false; this.setPast(false); this.breath = this.maxBreath;
-    if (b.still > 5.4 && b.t > 12) { const o = this.L.chase.out; Object.assign(p, { x: o.x, y: o.y, fall: o.y, ground: true, state: 'free', face: 1, ride: null }); this.belly = null; this.emit('bellyout'); }
+    if (b.still > 4 && b.t > 9) { const o = this.L.chase.out; Object.assign(p, { x: o.x, y: o.y, fall: o.y, ground: true, state: 'free', face: 1, ride: null }); this.belly = null; this.emit('bellyout'); }
   }
 
+  // Nefes tutunca giden geri gelir: uçuruma kaçırılan taş ve sandık dünkü yerindedir. Kefeden atılanlar dönmez
+  giden() {
+    this.stones.forEach((s, i) => { const o = this.L.stones[i], k = this.L.kefe; if (s.held || s.y < o.y + 150 || Math.abs(o.x - k.x) < 300) return; Object.assign(s, { x: o.x, y: o.y, vx: 0, vy: 0 }); this.emit('dondugeri', { x: o.x }); });
+    this.crates.forEach((c, i) => { const o = this.L.crates[i]; if (c.el || c.hung || c.y < o.y + 150) return; Object.assign(c, { x: o.x, y: o.y, vy: 0, moved: false }); if (c.mem) { c.P = { x: o.x, y: o.y }; c.N = { x: o.x, y: o.y }; } this.emit('dondugeri', { x: o.x }); });
+  }
   setPast(v) {
     if (this.past === v) return;
-    this.past = v; this.sw = this.time;
+    this.past = v; this.sw = this.time; if (v) this.giden();
     this.emit(v ? 'hold' : 'release', { left: this.breath / this.maxBreath });
     // Keşke sandığı: geçmişte ve bugünde ayrı yerde durur; geçmişte kıpırdarsa bugünü de değişir
     for (const c of this.crates) if (c.mem) {
@@ -256,7 +265,9 @@ export class Sim {
       if (!s.t || !this.active(s)) continue;
       const l = p.x + K.HW - s.x, r = s.x + s.w - (p.x - K.HW), u = p.y - s.y, d = s.y + s.h - (p.y - K.H);
       if (l <= 0 || r <= 0 || u <= 0 || d <= 0) continue;
-      if (u < 16) { p.y = s.y; p.vy = 0; } else if (l < 13) p.x -= l; else if (r < 13) p.x += r;
+      const ince = s.h <= 16, ust = u < 16 || (!p.ground && ince && p.vy >= 0), alt = !ust && !p.ground && ince;
+      if (ust && (u < 16 || this.free(p.x, s.y, s))) { p.y = p.fall = s.y; p.vy = 0; } else if (alt || (ust && ince)) { p.y = s.y + s.h + K.H; p.vy = Math.max(0, p.vy); } // düşeni üstüne alır, alttan geleni altında bırakır
+      else if (l < 13) p.x -= l; else if (r < 13) p.x += r;
       else this.die('buried');
     }
   }
@@ -323,13 +334,13 @@ export class Sim {
     }
     for (const q of this.scales) {
       if (Math.abs(q.A.x - p.x) > 900) continue;
-      const a = this.weight(q.A, true, 5), b2 = this.weight(q.B, true, 5), tgt = a === b2 ? 0 : a > b2 ? q.range : -q.range;
-      const fark = Math.min(1.35, 0.8 + 0.22 * Math.abs(a - b2)), yol = tgt - q.d; q.v = toward(q.v || 0, Math.sign(yol) * Math.min(62 * fark, Math.sqrt(2 * 260 * Math.abs(yol)) + 4), 260 * dt); const d = Math.abs(yol) < 0.25 && Math.abs(q.v) < 14 ? tgt : clamp(q.d + q.v * dt, -q.range, q.range), step = d - q.d;
+      const a = this.weight(q.A, true, 5), b2 = this.weight(q.B, true, 5), tgt = a === b2 ? 0 : a > b2 ? q.range : -q.alt;
+      const fark = Math.min(1.35, 0.8 + 0.22 * Math.abs(a - b2)), yol = tgt - q.d; q.v = toward(q.v || 0, Math.sign(yol) * Math.min(62 * fark, Math.sqrt(2 * 260 * Math.abs(yol)) + 4), 260 * dt); const d = Math.abs(yol) < 0.25 && Math.abs(q.v) < 14 ? tgt : clamp(q.d + q.v * dt, -q.alt, q.range), step = d - q.d;
       if (!step) { q.A.dy = q.B.dy = 0; q.v = 0; continue; }
       let block = false; // inen kefe altındaki kızı ezmez
       for (const [s, dy] of [[q.A, step], [q.B, -step]]) if (dy > 0 && p.x + K.HW > s.x && p.x - K.HW < s.x + s.w && p.y > s.y + 11 && p.y - K.H < s.y + s.h + dy + 1) block = true;
       if (block) { q.A.dy = q.B.dy = 0; q.v = 0; continue; }
-      q.d = d; this.shiftPan(q.A, q.y + d); this.shiftPan(q.B, q.y - d);
+      q.d = d; this.shiftPan(q.A, q.y + d); this.shiftPan(q.B, q.y - d); if (this.echo && d > q.range - 4 && !this.duyulan.has('tart')) { this.duyulan.add('tart'); this.emit('tartildi'); }
     }
     this.kefeAdim(dt); this.kapAdim(dt);
     for (const q of this.lifts) { // asansör kolun yönüne gider; altında biri varsa durur
@@ -369,18 +380,18 @@ export class Sim {
     const p = this.p, e = !!inp.act && !p.aheld; p.aheld = !!inp.act; this.near = null; p.eg = Math.max(0, (p.eg || 0) - dt);
     if (p.state !== 'free') { p.pull = null; p.is = null; return; }
     if (p.is) { // eğilir, kavrar, doğrulur: taş ancak el değince kalkar, yere değince bırakılır
-      const q = p.is; q.t += dt; if (q.t >= 0.2) { p.is = null; if (q.al) { if (!q.s.held && Math.abs(q.s.x - p.x) < 24 && Math.abs(q.s.y - p.y) < 15) { q.s.held = true; this.load = 1; this.emit('pick', { x: q.s.x }); } } else this.birakTas(); } return;
+      const q = p.is; q.t += dt; if (q.al && p.ground) { const nx = toward(p.x, q.s.x - p.face * 11, 42 * dt); if (this.free(nx, p.y) && Math.abs(groundY(this.L.pts, nx) - groundY(this.L.pts, p.x)) < 1) { p.x = nx; p.egx = clamp(Math.abs(q.s.x - p.x), 4, 17); } } if (q.t >= 0.28) { p.is = null; if (q.al) { if (!q.s.held && Math.abs(q.s.x - p.x) < 24 && Math.abs(q.s.y - p.y) < 15) { q.s.held = true; this.load = 1; this.emit('pick', { x: q.s.x }); } } else this.birakTas(); } return;
     }
     if (this.load) {
-      this.near = 'birak'; if (!e) return; if (p.ground && Math.abs(p.vx) < 30) { p.is = { t: 0, al: false }; p.eg = 0.42; } else this.birakTas(); return;
+      this.near = 'birak'; if (!e) return; if (p.ground && Math.abs(p.vx) < 30) { p.is = { t: 0, al: false }; p.eg = 0.56; p.egx = 11; } else this.birakTas(); return;
     }
-    if (this.lamp === 1) { this.near = 'fener'; if (e) { this.lamp = 2; this.emit('lampoff', { x: p.x }); return; } }
+    if (this.lamp === 1) { this.near = 'fener'; if (e) { this.lamp = 2; this.lampYer = { x: p.x + p.face * 10, y: p.y }; p.eg = 0.44; p.egx = 10; this.emit('lampoff', { x: p.x }); return; } }
     if (!p.ground && !p.swim) { p.pull = null; return; }
     if (this.tohum.length && canliEl(this, e)) { p.pull = null; return; }
     const st = this.stones.filter((q) => !q.held && Math.abs(q.x - p.x) < 21 && Math.abs(q.y - p.y) < 15).sort((u, v) => Math.abs(u.x - p.x) - Math.abs(v.x - p.x))[0], lv = this.levers.find((q) => Math.abs(q.x - p.x) < 20 && Math.abs(q.y - p.y) < 8);
-    if (st) { this.near = 'al'; if (e) { p.is = { t: 0, al: true, s: st }; p.eg = 0.46; if (Math.abs(st.x - p.x) > 3) p.face = Math.sign(st.x - p.x); return; } } else if (lv) { this.near = 'kol'; if (e) { lv.on = !lv.on; this.act = lv.id; p.face = Math.sign(lv.x - p.x) || 1; p.lev = 0.5; this.emit('lever', { x: lv.x, on: lv.on }); return; } }
-    const hu = this.hunter; if (hu && hu.st === 'kapan' && hu.t > 3 && Math.abs(hu.x - p.x) < 44 && Math.abs(p.y - hu.y) < 10 && !st) { this.near = 'coz'; if (e) { hu.st = 'ozgur'; hu.t = 0; p.lev = 0.5; this.emit('freed', { x: hu.x }); return; } }
-    const ca = this.cares.find((q) => q.kind === 'kus' && !this.cared.has(q.i) && !this.past && Math.abs(q.x - p.x) < 24 && Math.abs(q.y - p.y) < 8); if (ca && !st) { this.near = 'coz'; if (e) { p.lev = 0.5; this.cared.add(ca.i); this.emit('cared', { kind: ca.kind, x: ca.x, i: ca.i }); return; } }
+    if (st) { this.near = 'al'; if (e) { p.is = { t: 0, al: true, s: st }; p.eg = 0.58; p.egx = clamp(Math.abs(st.x - p.x), 4, 17); if (Math.abs(st.x - p.x) > 3) p.face = Math.sign(st.x - p.x); return; } } else if (lv) { this.near = 'kol'; if (e) { lv.on = !lv.on; this.act = lv.id; p.face = Math.sign(lv.x - p.x) || 1; p.lev = 0.5; p.lk = { l: lv, x: lv.x, d: 9, v: 46 }; this.emit('lever', { x: lv.x, on: lv.on }); return; } }
+    const hu = this.hunter; if (hu && hu.st === 'kapan' && hu.t > 3 && Math.abs(hu.x - p.x) < 44 && Math.abs(p.y - hu.y) < 10 && !st) { this.near = 'coz'; if (e) { hu.st = 'ozgur'; hu.t = 0; p.lev = 0.5; p.face = Math.sign(hu.x - p.x) || p.face; p.lk = { x: hu.x, d: 13, v: 110, h: 4 }; this.emit('freed', { x: hu.x }); return; } }
+    const ca = this.cares.find((q) => q.kind === 'kus' && !this.cared.has(q.i) && !this.past && Math.abs(q.x - p.x) < 24 && Math.abs(q.y - p.y) < 8); if (ca && !st) { this.near = 'coz'; if (e) { p.lev = 0.5; p.face = Math.sign(ca.x - p.x) || p.face; p.lk = { x: ca.x, d: 13, v: 60, h: 11 }; this.cared.add(ca.i); this.emit('cared', { kind: ca.kind, x: ca.x, i: ca.i }); return; } }
     const c = this.crates.find((q) => q.grip && Math.abs(q.y + q.h - p.y) < 5 && (Math.abs(q.x - K.HW - p.x) < 11 || Math.abs(q.x + q.w + K.HW - p.x) < 11)); if (c && !st) this.near = 'tut'; const gl = !st && !lv && !c && gulleEl(this); if (gl) this.near = 'tut';
     if (!inp.act || !p.ground || p.ride) p.pull = null; else if (!p.pull && c && !st && !lv) { p.pull = c; this.emit('grip', { x: p.x }); } else if (!p.pull && gl) { p.pull = this.gul; this.emit('grip', { x: p.x, demir: true }); }
   }
@@ -395,10 +406,10 @@ export class Sim {
   moveStones(dt) {
     const p = this.p;
     for (const s of this.stones) {
-      if (s.held) { s.x = p.x + p.face * 8; s.y = p.y - 15; continue; }
+      if (s.held) { s.x = p.x + p.face * 8; s.y = p.y - 15; continue; } if (!s.vx && s.yat && Math.abs(s.x - p.x) > 1200) continue;
       const oy = s.y; s.vy = Math.min(600, s.vy + K.G * dt); const gy = groundY(this.L.pts, s.x); let g = gy;
       for (const o of this.solidsNear(s.x - 1, s.x + 1)) if (o.y >= s.y - 4 && o.y < g) g = o.y;
-      s.y += s.vy * dt; if (s.y >= g) { if (s.vy > 90) this.emit('stonehit', { x: s.x, v: s.vy }); s.y = g; s.vy = s.vy > 110 ? -s.vy * 0.24 : 0; }
+      s.y += s.vy * dt; if (s.y >= g) { if (s.vy > 90) this.emit('stonehit', { x: s.x, v: s.vy }); s.y = g; s.vy = s.vy > 110 ? -s.vy * 0.24 : 0; } s.yat = s.y === g && !s.vy;
       // taş yokuşta durmaz
       const sl = g === gy && s.y === g ? groundY(this.L.pts, s.x + 3) - groundY(this.L.pts, s.x - 3) : 0; const eg = Math.abs(sl) < 14 ? Math.atan(sl / 6) : 0, yerde = s.y === g; s.vx = (s.vx || 0) + (yerde && Math.abs(eg) > 0.13 ? (5 / 7) * K.G * Math.sin(eg) * Math.cos(eg) * 0.8 * dt : 0); if (yerde) s.vx = Math.abs(eg) > 0.13 ? s.vx * (1 - 0.9 * dt) : toward(s.vx, 0, 230 * dt); s.vx = clamp(s.vx, -230, 230); if (s.vx) { const nx = s.x + s.vx * dt; if (this.walls.some((q) => s.y > q.top + 3 && s.y - 8 < q.bot && (s.x - q.x) * (nx - q.x) <= 0)) s.vx *= -0.25; else { s.x = nx; s.rot = (s.rot || 0) + (s.vx * dt) / 7; } s.y = Math.min(s.y, groundY(this.L.pts, s.x)); }
     }
@@ -407,8 +418,8 @@ export class Sim {
   // Fısıltı, çöken zemin ve üstüne inen kaya
   trials(dt) {
     const p = this.p, L = this.L;
-    L.whispers.forEach((w, i) => { if (!this.said.has(i) && p.x > w.x && p.x < w.x + w.w) { this.said.add(i); this.emit('whisper', { text: w.text }); } });
-    const z = L.vexes.find((q) => p.x > q.x0 && p.x < q.x1), sus = this.past && this.dur > 0.3; // durup nefesini tutan cevap vermemiş olur
+    L.whispers.forEach((w, i) => { if (!this.duyulan.has(i) && p.x > w.x && p.x < w.x + w.w && !(w.yol && this.dam.acik) && !(w.gok && this.gok.st !== 'dogdu') && !(w.isik && this.sh?.st !== 'isik' && this.sh?.st !== 'alkis')) { this.duyulan.add(i); this.emit('whisper', { text: w.text }); } });
+    if (p.vx || !p.ground) this.taze = false; const z = !this.taze && L.vexes.find((q) => p.x > q.x0 && p.x < q.x1), sus = this.past && this.dur > 0.3; // durup nefesini tutan cevap vermemiş olur
     if (z && !p.bound) {
       const calm = p.ground && p.vx > 60 && !this.past;
       if (!p.ground && !this.vj && p.vy < -200) { this.vj = true; this.vex += z.jump; } if (p.ground) this.vj = false;
@@ -429,14 +440,14 @@ export class Sim {
     if (Math.abs(p.x - k.x) < k.w && p.y > k.floor - 26 && !this.past) this.die('maw');
     // kendi ışığı
     const lm = L.lamp;
-    if (!this.lamp && p.x > lm.x && p.x < lm.x1) { this.lamp = 1; this.emit('lamp', { x: p.x }); }
+    if (!this.lamp && p.ground && p.x > lm.x - 8 && p.x < lm.x1) { this.lamp = 1; if (p.x < lm.x + 60) { p.eg = 0.44; p.vx *= 0.3; } this.emit('lamp', { x: p.x }); }
     if (this.lamp === 2) this.lampT = Math.min(1, this.lampT + dt / 2.4);
     if (this.lamp === 1) for (const q of lm.beasts) if (Math.abs(p.x - q.x) < 24 && p.y > lm.y - 66) this.die('beast');
     for (const s of this.slabs) {
       if (s.gone) { s.gone += dt; continue; } if (p.bound && !s.kok) continue; if (s.in) { this.indir(s, dt); continue; }
       if (p.ground && Math.abs(p.y - s.y) < 3 && p.x + K.HW > s.x && p.x - K.HW < s.x + s.w) { if (!s.age) this.emit('crack', { x: p.x, y: s.y }); s.age += dt * (this.load ? 30 : 1); }
       else if (s.age) s.age += dt;
-      if (s.age > s.hold && s.kok) { s.in = 0.001; s.y0 = s.y; this.emit('cozul', { x: s.x + s.w / 2, y: s.y, w: s.w }); } else if (s.age > s.hold) { s.gone = 0.001; this.emit('collapse', { x: s.x + s.w / 2, y: s.y, w: s.w }); }
+      if (s.age > s.hold && s.kok) { s.in = 0.001; s.bindi = p.x + K.HW > s.x && p.x - K.HW < s.x + s.w && Math.abs(p.y - s.y) < 40; s.y0 = s.y; this.emit('cozul', { x: s.x + s.w / 2, y: s.y, w: s.w }); } else if (s.age > s.hold) { s.gone = 0.001; this.emit('collapse', { x: s.x + s.w / 2, y: s.y, w: s.w }); }
     }
     for (const d of this.dooms) {
       if (!d.on && p.x > d.x0 + 26 && p.x < d.x1 && Math.abs(p.y - d.y) < 60 && p.y <= d.y + 2) { d.on = this.time; this.emit('doom', { x: p.x }); }
@@ -447,7 +458,7 @@ export class Sim {
   indir(s, dt) {
     const p = this.p, on = p.state === 'free' && p.vy >= 0 && Math.abs(p.y - s.y) < 6 && p.x + K.HW > s.x && p.x - K.HW < s.x + s.w, o = s.in; if (o > 3.6) return; s.in += dt; const t = s.in, an = (u) => o < u && t >= u, D = s.kok, a = 0.3, u = Math.max(0, t - a), d0 = 490 * a * a;
     s.y = s.y0 + (t < a ? 490 * t * t : D - (D - d0) * Math.exp(-u * 1.5) * (1 - 0.0 * u) + 9 * Math.exp(-u * 2.2) * Math.sin(u * 7)); if (t >= 3.6) s.y = s.y0 + D; if (on) { p.y = s.y; p.vy = 0; p.ground = true; p.fall = p.y; }
-    if (an(a)) this.emit('kokler', { x: s.x + s.w / 2, y: s.y }); if (an(0.95)) for (const d of this.dooms) if (!d.on && Math.abs(d.x0 - s.x - s.w) < 5) { d.on = this.time; this.emit('doom', { x: d.x0 }); } if (an(2.9)) this.emit('zeminindi', { x: s.x + s.w / 2, y: s.y0 + D, on });
+    if (an(a)) this.emit('kokler', { x: s.x + s.w / 2, y: s.y }); if (an(0.95)) for (const d of this.dooms) if (!d.on && Math.abs(d.x0 - s.x - s.w) < 5) { d.on = this.time; this.emit('doom', { x: d.x0 }); } if (an(2.9)) this.emit('zeminindi', { x: s.x + s.w / 2, y: s.y0 + D, on: on || s.bindi });
   }
   // Yankı kaydı, yankı oynatma ve peşten gelen gölge
   shadows() {
@@ -457,6 +468,7 @@ export class Sim {
       if (++this.echo.i === this.echo.rec.length) this.emit('echostay'); if (!this.L.echoes.some((z) => p.x > z.x0 && p.x < z.x1)) { this.echo = null; this.emit('echoend'); } }
     const z = this.L.shades.find((q) => p.x > q.x0 && p.x < q.x1);
     if (!z) { this.trail = null; this.shade = null; return; }
+    if (!this.trail && p.x > z.x1 - 260) { this.shade = null; return; } // odanın çıkışından geri girene peşinden gelen olmaz
     if (!this.trail) { this.trail = []; this.emit('shade'); }
     this.trail.push(snap()); const n = Math.round(z.delay / K.DT);
     if (this.trail.length > n) { this.shade = this.trail[this.trail.length - 1 - n]; if (Math.abs(this.shade.x - p.x) < 13 && Math.abs(this.shade.y - p.y) < 27) this.die('shade'); }
@@ -465,26 +477,37 @@ export class Sim {
 
   // Gölge: bakmadığın sürece gelir ve büyür. Bakınca durur, üstüne yürüyünce geriler ve küçülür
   stalk(dt) {
-    const p = this.p, L = this.L, z = L.stalks.find((q) => p.x > q.x0 + (this.nefs?.z === q ? q.lim ?? -40 : 0) && p.x < q.x1); if (!z || (z.son && this.whole)) { this.nefs = null; return; }
-    let n = this.nefs; if (n?.z !== z) { n = this.nefs = { z, x: z.son ? 2 * z.c - p.x : z.x0 + z.from, y: groundY(L.pts, z.x0), f: 1, vx: 0, vy: 0, big: 1, seen: false, low: false, kn: 0, bek: 0.9, r: 0, el: 0, eg: 0 }; this.emit('nefs', { son: !!z.son }); }
-    if (z.son) { // karşısında durur. Üstüne yürüdükçe küçülür, kaçanı kovalar
-      const d = Math.abs(n.x - p.x); n.kac = p.vx < -30 || (!p.ground && d < 150) ? (n.kac || 0) + dt : Math.max(0, (n.kac || 0) - dt * 2); if (n.kac > 0.4 && !n.kos) { n.kos = true; this.emit('kos', { x: n.x }); }
-      if (n.kos) { n.vx = toward(n.vx, -300, 1000 * dt); n.x += n.vx * dt; n.big = Math.min(1.8, n.big + dt); if (p.x - n.x > 60) { n.kos = false; n.kac = 0; } }
-      else { n.x = Math.min(n.x, 2 * z.c - p.x); n.vx = -Math.max(0, p.vx); n.big = 1 + 0.8 * clamp((d - 26) / 420, 0, 1); }
-      n.y = groundY(L.pts, n.x); n.vy = 0; n.f = -1; n.low = false; n.kn = 0; n.g = true; n.el = clamp(1.4 - d / 120, 0, 1);
-      if (d < (n.kos ? 15 : 13)) { if (n.kos || !p.ground) this.die('shade'); else { this.whole = true; this.nefs = null; this.emit('butun', { x: p.x, y: p.y }); } } return;
-    }
+    const p = this.p, L = this.L, z = L.stalks.find((q) => p.x > q.x0 + (this.nefs?.z === q || this.dagik?.z === q ? q.lim ?? -40 : 0) && p.x < q.x1); this.agir = 1; if (!z || (z.son && this.whole)) { this.nefs = this.dagik = null; return; }
+    if (this.dagik) { const g = this.dagik; g.t = p.face > 0 ? g.t + dt : 0; if (g.t < 1.1) return; } // dağıldı: arkasını dönene yeniden gelir
+    let n = this.nefs; if (n?.z !== z) { n = this.nefs = { z, x: z.son ? z.c : this.dagik ? Math.min(z.x0 + z.lim, p.x - 260) : z.x0 + z.from, yuz: 0, pin: 0, y: groundY(L.pts, z.x0), f: 1, vx: 0, vy: 0, big: 1, seen: false, low: false, kn: 0, bek: 0.9, r: 0, el: 0, eg: 0 }; this.dagik = null; this.emit('nefs', { son: !!z.son }); }
+    if (z.son) return this.yuzlesme(z, n, dt);
     const d = n.x - p.x, look = Math.sign(d) === p.face && Math.abs(d) < 480; if (look !== n.seen) { n.seen = look; n.r = 0; if (!look) n.bek = 0.45; this.emit('nefsbak', { look, x: n.x }); }
     if (look) { const to = p.vx * p.face > 20 ? Math.abs(p.vx) * 1.18 : 0; n.vx = toward(n.vx, Math.sign(d) * to, 900 * dt); n.big = Math.max(1, n.big - (to ? 0.3 : 0.05) * dt); n.f = -Math.sign(d); } else { n.big = Math.min(1.75, n.big + 0.09 * dt); n.bek = Math.max(0, n.bek - dt); n.r = n.bek ? 0 : n.r + dt; const dur = n.bek > 0 || n.r % 1.9 > 1.55, yak = Math.abs(d) < 95; // gözünü ayırdığını önce tartar, sonra gelir; arada durup dinler, yaklaşınca yavaşlayıp elini uzatır
       n.vx = toward(n.vx, dur ? 0 : -Math.sign(d) * (yak ? 104 : 134) * (0.9 + 0.1 * Math.min(1.3, n.big)), (dur ? 900 : 520) * dt); n.f = -Math.sign(d); }
     n.el = toward(n.el, !look && Math.abs(d) < 120 ? 1 : 0, (look ? 5 : 1.6) * dt); n.eg = toward(n.eg, look && !p.vx ? 1 : 0, 0.7 * dt); // bakışın altında başını yana eğer
-    let x = n.x + n.vx * dt; x = Math.max(z.x0 + z.lim, x); const gy = groundY(L.pts, x); if (Math.abs(gy - n.y) > 6) x = n.x; n.x = x; n.g = true;
+    let x = n.x + n.vx * dt; if (x <= z.x0 + z.lim) { x = z.x0 + z.lim; n.pin = look ? n.pin + dt : 0; if (n.pin > 0.35 || (n.pin && Math.abs(d) < 48)) { this.nefs = null; this.dagik = { z, t: 0 }; this.emit('nefsdag', { x: n.x, y: n.y }); return; } } const gy = groundY(L.pts, x); if (Math.abs(gy - n.y) > 6) x = n.x; n.x = x; n.g = true;
     if (Math.abs(n.x - p.x) < 9 + 5 * n.big && Math.abs(n.y - p.y) < 30) this.die('shade');
+  }
+
+  // Yüzleşme: karşısında durur ve bekler. Yaklaştıkça hava ağırlaşır; dibine varınca yüz yüze dururlar, sonra bir olurlar. Dönüp kaçanın peşine düşer, yüzüne dönülünce yine durur
+  yuzlesme(z, n, dt) {
+    const p = this.p, d = n.x - p.x, m = Math.abs(d); n.y = groundY(this.L.pts, n.x); n.vy = 0; n.g = true; n.low = false; n.kn = 0; if (!n.yuz) n.f = Math.sign(-d) || -1;
+    if (n.yuz) {
+      const o = n.yuz; n.yuz += dt; p.vx = 0; p.face = Math.sign(d) || p.face; n.vx = 0; this.agir = 0; n.el = clamp(o * 1.4, 0, 1); n.big = toward(n.big, 1, dt);
+      if (o > 1.05) { const k = clamp((o - 1.05) / 0.45, 0, 1); n.x = n.bx + (p.x - n.bx) * k * k; } if (o > 1.5) { this.whole = true; this.nefs = null; this.agir = 1; this.emit('butun', { x: p.x, y: p.y }); } return;
+    }
+    const yuzu = Math.sign(d) === p.face; n.kac = !yuzu && p.vx * d < 0 && Math.abs(p.vx) > 30 && m < 420 ? (n.kac || 0) + dt : Math.max(0, (n.kac || 0) - dt * 2);
+    if (!n.kos && n.kac > 0.45) { n.kos = true; this.emit('kos', { x: n.x }); } if (n.kos && yuzu) n.kos = false; // yüzüne dönülünce durur
+    n.vx = toward(n.vx, n.kos ? Math.sign(-d) * 300 : 0, (n.kos ? 620 : 900) * dt); n.x = Math.max(z.x0 + z.lim, n.x + n.vx * dt); n.big = toward(n.big, n.kos ? 1.8 : 1 + 0.55 * clamp((m - 40) / 320, 0, 1), (n.kos ? 1 : 0.6) * dt); n.el = toward(n.el, m < 120 ? 0.5 : 0, dt);
+    if (n.kos && m < 15) return this.die('shade');
+    if (!n.kos && d > 0 && p.x > n.x - 15 - Math.max(0, p.vx) * dt) p.x = n.x - 15; // içinden geçilmez
+    this.agir = n.kos ? 1 : 0.3 + 0.7 * clamp((m - 30) / 260, 0, 1); if (!n.kos && m < 30 && p.ground) { n.yuz = dt; n.bx = n.x; this.emit('yuzyuze', { x: n.x }); }
   }
 
   moveCrates(dt) {
     const p = this.p;
     for (const c of this.crates) {
+      if (Math.abs(c.x - p.x) > 1600) { c.dy = 0; continue; }
       if (c.hung) { // ipte asılı sandık: altına gelince önce gıcırdar, sonra düşer
         c.dy = 0; if (!c.creak && p.x > c.trip && p.x < c.trip + 200) { c.creak = this.time; this.emit('creak', { x: c.x + c.w / 2 }); }
         if (c.creak && this.time - c.creak > 0.34) { c.hung = false; this.emit('snap', { x: c.x + c.w / 2, y: c.y }); } else continue;
@@ -571,7 +594,7 @@ export class Sim {
   }
   swingRopes(dt) {
     // raydaki makara kolun yönüne gider; yalnız bugünde vardır, geçmişte yerinde kalır
-    for (const r of this.ropes) if (r.rail) { if (this.past) continue; const o = r.x, on = this.levers.find((q) => q.id === r.rail).on; r.v = toward(r.v || 0, Math.abs((on ? r.b : r.a) - r.x) < 1 ? 0 : on ? r.sp : -r.sp, 160 * dt); r.x = clamp(r.x + r.v * dt, r.a, r.b); const mv = r.x !== o; if (mv !== !!r.mv) this.emit(mv ? 'winch' : 'liftstop', { x: r.x }); if (!mv && r.mv) r.om += (r.v || 0) / 210; r.mv = mv; if (!mv) r.v = 0; }
+    for (const r of this.ropes) if (r.rail) { if (this.past) continue; const o = r.x, on = this.levers.find((q) => q.id === r.rail).on; r.v = toward(r.v || 0, Math.abs((on ? r.b : r.a) - r.x) < 1 ? 0 : on ? r.sp : -r.sp * 1.8, 160 * dt); r.x = clamp(r.x + r.v * dt, r.a, r.b); const mv = r.x !== o; if (mv !== !!r.mv) this.emit(mv ? 'winch' : 'liftstop', { x: r.x }); if (!mv && r.mv) r.om += (r.v || 0) / 210; r.mv = mv; if (!mv) r.v = 0; }
     for (const r of this.ropes) { if (r.kind !== 'rope' || r.wall || Math.abs(r.x - this.p.x) > 900) continue; const on = this.p.rope === r, L = on ? this.p.rr + 18 : r.len * 0.67; r.om += -(K.G / L) * Math.sin(r.th) * dt; r.om *= 1 - (on ? 0.12 : 0.55) * dt; r.th += r.om * dt; if (Math.abs(r.th) > 1.05) { r.th = Math.sign(r.th) * 1.05; r.om *= -0.1; } }
   }
   // Kuyu: zincire tutunur, iki fare zinciri kemirir. Zıpla tuşu bırakır.
@@ -594,7 +617,7 @@ export class Sim {
   }
 
   move(inp, dt) {
-    const p = this.p; if (this.ropes.length && !p.low && this.tryGrab(inp)) return; p.lev = Math.max(0, (p.lev || 0) - dt); if (p.pull && p.pull === this.gul) return; if (p.pull && this.dragging(inp, dt)) return;
+    const p = this.p; if (this.nefs?.yuz) inp = {}; if (this.ropes.length && !p.low && this.tryGrab(inp)) return; p.lev = Math.max(0, (p.lev || 0) - dt); if (p.lev > 0.2 && p.lk && p.ground) { const nx = toward(p.x, p.lk.x - p.face * p.lk.d, p.lk.v * dt); if (Math.abs(nx - p.x) > 1e-3 && this.free(nx, p.y) && Math.abs(groundY(this.L.pts, nx) - groundY(this.L.pts, p.x)) < 1) p.x = nx; } if (p.pull && p.pull === this.gul) return; if (p.pull && this.dragging(inp, dt)) return;
     // Alışkanlık: bugün hep ileri, geçmişte hep geri yürütür
     let ax = this.driven ? (this.past ? -1 : 1) : p.lev > 0.2 || p.eg > 0.16 ? 0 : clamp(inp.x || 0, -1, 1);
     // eğilme: aşağı basılıyken alçalır, yavaşlar; durursa diz çöker
@@ -615,7 +638,7 @@ export class Sim {
     // Önce yürür, yön basılı kaldıkça koşuya geçer
     if (p.ground) p.hr = ax && ax * (p.hd || ax) > 0 ? Math.min(2, (p.hr || 0) + dt) : 0; if (ax) p.hd = Math.sign(ax); const gait = clamp(((p.hr || 0) - 0.32) / 0.6, 0, 1), pace = (K.WALK + (K.RUN - K.WALK) * gait * gait * (3 - 2 * gait)) / K.RUN;
     // yatay hız
-    let max = p.swim ? K.SWIM : p.low ? K.CROUCH : K.RUN * (1 - 0.5 * this.drow) * (this.driven || this.shade || this.nefs ? 1 : pace) * (depth > 8 ? clamp(1 - depth / 60, 0.45, 1) : 1) * K.LOADV[this.load] * yukHiz(this) * (p.stun > 0 ? 0.3 : 1) * (p.limp > 0 ? 0.84 : 1); p.limp = Math.max(0, (p.limp || 0) - dt); p.stun = Math.max(0, (p.stun || 0) - dt);
+    let max = p.swim ? K.SWIM : p.low ? K.CROUCH : K.RUN * (1 - 0.5 * this.drow) * (this.driven || this.shade || this.nefs ? 1 : pace) * (depth > 8 ? clamp(1 - depth / 60, 0.45, 1) : 1) * K.LOADV[this.load] * yukHiz(this) * (this.agir ?? 1) * (p.stun > 0 ? 0.3 : 1) * (p.limp > 0 ? 0.84 : 1); p.limp = Math.max(0, (p.limp || 0) - dt); p.stun = Math.max(0, (p.stun || 0) - dt);
     const acc = p.swim ? 520 : p.ground ? (ax * p.vx > 0 ? K.ACC * (this.load ? 0.8 : 1) : K.DEC) : K.AIR;
     // ipten kopan kız hızını havada korur
     if (!p.ground && !p.swim && ax * p.vx > max) p.vx = toward(p.vx, ax * max, 130 * dt); else if (p.slide) { const tgt = dn * (ax ? 92 : 66) * (1 + 0.42 * Math.min(1.4, Math.abs(sl))), a = K.G * (Math.sin(th) - (ax ? 0.34 : 0.5) * Math.cos(th)) * Math.cos(th); p.vx = a > 0 ? toward(p.vx, tgt, (Math.abs(p.vx) > Math.abs(tgt) ? 420 : a * 1.15) * dt) : toward(p.vx, 0, -a * dt); p.hr = 1; } else if (p.ground && Math.abs(p.vx) > max && ax * p.vx > 0) p.vx = toward(p.vx, ax * max, 330 * dt); else p.vx = toward(p.vx, ax * max, acc * dt);
@@ -693,7 +716,7 @@ export class Sim {
         const h = g - p.fall;
         this.emit('land', { x: p.x, v: p.vy, look, wet: depth }); if (p.vy > 190) tikirti(this, p.x, g, 90 + p.vy * 0.5, (p.vy - 120) / 420);
         if (h > K.FALL && !(w && (!w.inv || this.past))) { p.y = g; this.die('fall'); return; }
-        if (h > K.HARD && !w) { p.stun = 0.42; p.limp = 3.6; this.emit('hard', { x: p.x }); } // orta yükseklik: diz çöküp sendeler
+        if (h > K.HARD && !w && Math.abs(p.x - this.L.well.x) > this.L.well.w) { p.stun = 0.42; p.limp = 3.6; this.emit('hard', { x: p.x }); } // orta yükseklik: diz çöküp sendeler
       }
       p.y = g; p.vy = 0; p.ground = true; p.ride = ride; p.fall = g; p.look = look;
     } else if (g < ny) { // swim sırasında tabana değme
@@ -734,12 +757,12 @@ export class Sim {
     this.gokler(dt); damlaAdim(this, inp, dt);
     // dönen yol
     // gece: duranın gözü karanlığa alışır, yol görünür. Yürüdükçe görüntü yavaşça söner
-    const G = L.gece; if (p.x > G.x0 && p.x < G.x1 + 60 || this.sabah) {
+    const G = L.gece; if ((p.x > G.x0 && p.x < G.x1 + 60) || this.sabah) {
       if (this.sabah) this.nur = Math.min(1, this.nur + dt * 0.5);
       else if (this.past) this.nur = Math.max(0, this.nur - dt * 2.4);
       else if (this.dur > 0.3) { const o = this.nur; this.nur = Math.min(1, o + dt * 0.75); if (o < 0.02 && this.nur >= 0.02) this.emit('nur'); }
       else this.nur = Math.max(0, this.nur - dt * (p.x > L.marks.geceK - 6 ? 0.4 : 0.24));
-      G.sonen.forEach((q, i) => { if (!this.said.has('s' + i) && p.x > q.x - (q.k === 2 ? 352 : 118)) { this.said.add('s' + i); this.emit('sondu', { i, x: q.x }); } });
+      if (p.x < G.x1) G.sonen.forEach((q, i) => { if (!this.said.has('s' + i) && p.x > q.x - (q.k === 2 ? 352 : 118)) { this.said.add('s' + i); this.emit('sondu', { i, x: q.x }); } });
       if (!this.sabah && p.x > G.son && p.ground) { this.sabah = true; this.emit('sabah'); }
     } else this.nur = 0;
     const lp = L.loop;
@@ -749,7 +772,10 @@ export class Sim {
       else if (this.loops > 0 && p.x < this.far - 70) { if (!this.sandi.has(2)) { this.sanBas(2); this.san.yon = -1; } else { this.loopOpen = true; this.emit('loopopen', { x: p.x }); } } // yol açılmadan önce herkes bir kez vazgeçer
     }
     // kapan ve avcı
-    for (const c of this.crates) if (c.trap && c.open && p.ride === c && Math.abs(c.x + c.w / 2 - p.x) < 9) { c.open = false; this.die('trap'); }
+    for (const c of this.crates) if (c.trap && c.open) {
+      const d = c.x + c.w / 2 - p.x; if (!c.gordu && p.ground && Math.abs(c.y + c.h - p.y) < 5 && d * p.vx > 0 && Math.abs(d) < 50) { c.gordu = true; p.vx *= 0.3; p.stun = 0.75; this.emit('irkil', { x: c.x + c.w / 2 }); } // dişleri görünce irkilir: üstüne basmak artık kendi kararıdır
+      if (p.ride === c && Math.abs(d) < 9) { c.open = false; this.die('trap'); }
+    }
     avcilar(this, dt); if (this.dead) return; elAdim(this, dt); if (this.dead) return;
     // geçmişte ağlayan çocuk: yanında durmak yeter
     for (const q of this.cares) if (q.kind === 'cocuk' && !this.cared.has(q.i)) { q.k = this.past && Math.abs(p.x - q.x) < 46 && Math.abs(p.vx) < 8 && Math.abs(p.y - q.y) < 10 ? q.k + dt : Math.max(0, q.k - dt); if (q.k > 2.4) { this.cared.add(q.i); this.emit('cared', { kind: q.kind, x: q.x, i: q.i }); } }
@@ -762,7 +788,7 @@ export class Sim {
         if (Math.abs(b.x - p.x) > 500) continue;
         const q = this.ballPos(b);
         const cx = clamp(q.x, p.x - K.HW, p.x + K.HW), cy = clamp(q.y, p.y - K.H, p.y);
-        if ((cx - q.x) ** 2 + (cy - q.y) ** 2 < (b.r - 3) ** 2) { const sp = Math.cos((this.time * 2 * Math.PI) / b.period + b.phase) * b.amp * ((2 * Math.PI) / b.period) * b.len; p.vx = clamp(sp * 0.9, -240, 240); p.vy = -70 - Math.abs(sp) * 0.25; this.hitAt = { x: cx, y: cy }; this.vuran = b; this.die('ball'); } else {
+        if ((cx - q.x) ** 2 + (cy - q.y) ** 2 < (b.r - 3) ** 2) { const sp = Math.cos((this.time * 2 * Math.PI) / b.period + b.phase) * b.amp * ((2 * Math.PI) / b.period) * b.len; p.vx = clamp(sp * 0.9, -240, 240); p.vy = -70 - Math.abs(sp) * 0.25; this.hitAt = { x: cx, y: cy }; this.vuran = b; this.ezdi = true; this.die('ball'); } else {
           // kıl payı: sıyıran gülle nefesini keser, yere savurur; yakından geçen yalnız rüzgârını bırakır
           const d = Math.hypot(cx - q.x, cy - q.y) - b.r, sp = Math.cos((this.time * 2 * Math.PI) / b.period + b.phase) * b.amp * ((2 * Math.PI) / b.period) * b.len; if (!(b.near > 0) && Math.abs(sp) > 90) { if (d < 1.5 && p.ground) { b.near = 1.2; p.stun = 0.8; p.vx = Math.sign(sp) * 150; this.breath = Math.max(0.3, this.breath - 1); this.emit('graze', { x: cx, y: cy, d: Math.sign(sp) }); } else if (d < 30) { b.near = 1; this.emit('whoosh', { x: q.x, d: Math.sign(sp), k: 1 - d / 30 }); } } b.near = Math.max(0, (b.near || 0) - dt);
         }
@@ -781,7 +807,7 @@ export class Sim {
       c.t = Math.max(0, c.t - dt); { const me = p.chain === c && p.state === 'hang', l = c.y1 - c.y0 + (me ? 24 : 0); c.th ||= 0; c.om ||= 0; c.om += (-(K.G / l) * Math.sin(c.th) - c.om * (me ? 0.5 : 1.1)) * dt; c.th += c.om * dt; c.yk = (c.yk || 0) * Math.exp(-dt * 7); }
       if (p.state === 'free' && !p.ground && !p.chainOff && Math.abs(p.x - c.x) < 17 && p.y - K.H - 12 < c.y1 && p.y - K.H + 20 > c.y1 - 26) {
         c.om = clamp((p.vx * 0.62) / (c.y1 - c.y0 + 24), -1.1, 1.1); c.yk = Math.min(9, Math.abs(p.vy) * 0.03); p.state = 'hang'; p.t = 0; p.chain = c; p.vx = 0; p.vy = 0; c.t = 3;
-        if (c.act === 'lure') this.cagir = true; else this.flags[c.act] = true;
+        this.flags[c.act] = true;
         this.emit('chain', { act: c.act, x: c.x });
       }
     }
@@ -795,15 +821,15 @@ export class Sim {
       else if (f.x > ch.x1 + 40) f.x = ch.x1 + 40;
       else if (gap < 34 && p.x < ch.x1 && p.x > ch.x0 - 200) this.die('fish');
     }
-    // anılar
-    if (this.past) for (const m of L.memories) if (!this.memories.has(m.id) && Math.abs(m.x - p.x) < 18 && m.y > p.y - K.H - 14 && m.y < p.y + 8) {
+    // çocukluğundan kalanlar: dünde dururlar, alınmazlar; yanından geçince sözü bir kez duyulur
+    if (this.past) for (const m of L.memories) if (!this.memories.has(m.id) && Math.abs(m.x - p.x) < 40 && Math.abs(m.y - p.y + 8) < 46) {
       this.memories.add(m.id); this.emit('memory', { id: m.id, x: m.x });
     }
     // kayıt noktaları
     for (let i = this.cp + 1; i < L.checkpoints.length; i++) {
       const c = L.checkpoints[i];
       if (c.r ? Math.abs(p.x - c.x) < c.r && Math.abs(p.y - c.y) < 4 && p.ground : p.x >= c.x && Math.abs(p.x - c.x) < 90 && Math.abs(p.y - c.y) < 60 && p.ground) {
-        this.cp = i; this.emit('checkpoint', { i });
+        this.cp = i; this.zeyt = this.elde === 1 || this.tohum[1].st === 2 || this.tohum[1].y < this.L.tohumlar[1].y - 100; this.emit('checkpoint', { i });
       }
     }
     if (p.x > L.finale.x && p.y < L.finale.y + 5 && p.ground && !this.finale) { this.finale = 0.001; p.vx = 0; this.emit('finale'); }

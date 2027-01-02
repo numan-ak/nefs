@@ -19,7 +19,7 @@ export function yutAdim(s, dt) {
 }
 export function yutCiz(R, c, ink, sun, T, kat) {
   const s = R.s, q = s.yut, m = yutYer(s), w = s.L.chase; c.save(); c.beginPath(); { const x0 = q.x - 520, x1 = q.x + 520; c.moveTo(x0, -1e5); for (let x = x0; x <= x1; x += 6) c.lineTo(x, groundY(s.L.pts, x) + 1); c.lineTo(x1, -1e5); c.closePath(); } c.clip();
-  c.fillStyle = c.strokeStyle = ink; yunus(c, m.x - 6, m.y, T * 1.2 + 1, { kat, scale: 1.12, mouth: m.agiz, rot: m.rot, isik: `rgb(${sun.map((v) => v | 0).join()})` }); c.restore();
+  c.fillStyle = c.strokeStyle = ink; yunus(c, m.x - 6, m.y, T * 1.2 + 1, { kat, scale: 1.12, mouth: m.agiz, rot: m.rot, isik: `rgb(${sun.map((v) => v | 0).join()})`, suY: w.y, sur: `rgb(${R.pl[4].map((v) => v | 0).join()})` }); c.restore();
   if (kat === 'ic') return;
   // kararan ağız: kızın gördüğü son şey
   const k = ez((q.t - 2.75) / 1.2); if (k > 0) { const v = R.view(); c.save(); c.fillStyle = `rgba(1,2,4,${k})`; c.fillRect(R.vx - 60, R.vy - 60, v.w + 120, v.h + 120); c.restore(); }

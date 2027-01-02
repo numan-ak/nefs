@@ -141,7 +141,6 @@ export const SOZ = {
   "Yüzünü unuttum.": [329.888, 1.63, "ic"],
   "Kaybolmamış. Saklanmış.": [331.618, 2.99, "ic"],
   "Benim unuttuğumu unutmayan biri var.": [334.708, 2.527, "ic"],
-  "Ben zalimlerden oldum.": [337.335, 1.64, "ic"],
   "Nefesimi tuttum. Su dünkü yerine çekildi.": [339.075, 3.24, "ic"],
   "Dün burada yürünüyormuş.": [342.415, 1.68, "ic"],
   "Dünkü köprü bugün yok.": [344.195, 1.8, "ic"],

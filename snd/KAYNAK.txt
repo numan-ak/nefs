@@ -5,3 +5,4 @@ Derleme: game-sound-effects 0.2.5 npm paketi (https://github.com/ChrisWu132/game
 Kızın nefesi, bölüm tınıları (b0..b9), gerilim katmanları (g0..g9) ve sineğin vızıltısı bu oyun için kodla üretildi.
 ElevenLabs (https://elevenlabs.io), ücretli plan: soz.mp3 içindeki anlatan ve jenerik sesi, m0..m3, ms ve son (müzik), can.mp3 (deve, fırtına, ağaç, çark, karınca, ağ, kum, aslan, balık, kapı, kâse, taş, yıkım, gülle, levha, kapı, kol, asansör, terazi, tokmak, kapan, bant, su).
 ElevenLabs, ücretsiz plan: soz.mp3 içindeki fısıltı ve vicdan sesi, a0..a9 (ortamlar), gecmis.mp3, ek.mp3 (canavar, sel, soluk), ney.mp3. Ticari kullanımdan önce şartlara bakın: https://elevenlabs.io/terms-of-use
+varlik.mp3 ve hava.mp3 bu oyun için kodla işlendi: foley.mp3, can.mp3, ek.mp3 ve ney.mp3 içindeki kayıtlardan ve gürültüden. Yağmur ile bendir bütünüyle sentezdir.

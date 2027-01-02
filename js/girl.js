@@ -1,5 +1,5 @@
 import { yukPoz } from './yuk.js';
-import { an } from './hareket.js';
+import { an } from './hareket.js'; import { kolUcu } from './ev.js';
 import { Govde } from './govde.js';
 // Kızın prosedürel animasyonu. İskelet üç boyutludur (x ileri, y aşağı, z yana), gövde gerçekten döner;
 // ışık, siluetin kendisinden çıkarılan kenar ve biçim gölgesiyle verilir.
@@ -65,19 +65,24 @@ export class Girl {
         if (q < 2.1) return { ...o, rot: -1.5, hip: -15.6, lean: 0.03 + br * 0.012, f1: [1.6, 0], f2: [-0.6, 0.6], h1: [4.4, -17.5 + br * 0.35], h2: [3.8, -15.6 + br * 0.35], z1: 1, z2: -1, head: 0.16, yaw: 0.5, k: q < 0.2 ? 60 : 9, flat: true }; // sırtüstü, elleri göğsünde
         if (q < 2.75) return { ...o, rot: 0, hip: -6.5, lean: -0.16, f1: [13, -4.5], f2: [12, -4], h1: [5, -9], h2: [-6, -6.5], z1: 3, z2: -3, head: 0.3, yaw: 0.42, k: 7, flat: true }; // dirseğine dayanıp doğrulur
         if (q < 3.35) return { ...o, rot: 0, hip: -6.5, lean: 0.42, f1: [12, -4], f2: [11, -3.6], h1: [lerp(8, 14.5, clamp((q - 2.75) / 0.4, 0, 1)), -8.5], h2: [lerp(7, 13.5, clamp((q - 2.75) / 0.4, 0, 1)), -7.5], z1: 3, z2: -2, head: 0.34, yaw: 0.5, k: 13, flat: true }; // örtüyü iki eliyle iter
-        if (q < 4) return { ...o, rot: 0, hip: -6.2, lean: 0.12, f1: [4.4, 14.4], f2: [1.6, 13.8], h1: [5.4, -5.4], h2: [-4.6, -5.4], z1: 4.4, z2: -4.4, fz: 2.6, head: 0.36, yaw: 0.95, k: 8, flat: true }; // ayakları yere değer
+        if (q < 4) { const w = clamp((q - 3.35) / 0.3, 0, 1), i = clamp((q - 3.82) / 0.18, 0, 1); return { ...o, rot: 0, hip: -7.2 + 2 * i, lean: lerp(0.1, 0.42, i), f1: [lerp(9.2, 6, i), lerp(lerp(-4, 1.4, w), 9.6, i)], f2: [lerp(8, 3.6, i), lerp(lerp(-3.6, 2.2, w), 9.8, i)], h1: [3.8, -6.4], h2: [-3.4, -6.6], z1: 3.6, z2: -3.6, fz: 1.8, head: 0.3, yaw: 0.5, k: 11, flat: true }; } // yatağın kenarında oturur, dizleri bükük; sonra kayıp iner
         return { ...o, lean: lerp(0.5, 0.05, clamp((q - 4) / 0.45, 0, 1)), hip: lerp(-11, -15.5, clamp((q - 4) / 0.45, 0, 1)), f1: [3, 0], f2: [-2.4, 0], h1: [6, -11], h2: [2, -11], head: 0.2, yaw: 0.8, k: 10 };
       }
       if (ev.al) { const u = ev.al, E = s.L.pro, hx = E.fener - p.x, a = ease(clamp(u / 0.36, 0, 1)), kal = ease(clamp((u - 0.44) / 0.24, 0, 1)), in2 = ease(clamp((u - 0.68) / 0.55, 0, 1)); // gözü fenerde, topuğunu kaldırır
         return { ...o, lean: lerp(0.02 + 0.16 * a, 0.04, in2), hip: -15.6 - 1.5 * a * (1 - in2), f1: [3 + 1.5 * a, 0], f2: [-3, 0, 0.5 * a * (1 - in2)], h2: [lerp(lerp(-2.4, hx, a), 5.2, in2), lerp(lerp(-14, -36.4 - 2 * kal, a), -16.4, in2)], h1: [lerp(3, 5.5, a), lerp(-14, -19, a * (1 - in2))], z1: 3, z2: -1.5, head: lerp(0, -0.42, a * (1 - in2)), k: 19 }; }
       if (ev.gec > 0) { const st = p.vx > 5; return { ...o, yaw: -Math.PI / 2, lean: 0.06, hip: -15.6 - Math.abs(Math.sin(ph * TAU)) * 0.7, f1: st ? this.foot(ph, 0.1) : [0, 0], f2: st ? this.foot(ph + 0.5, 0.1) : [0, 0], h1: [1, -14], h2: ev.fener ? [2.5, -15.5] : [1, -14], z1: 4.6, z2: -4.6, fz: 2.2, head: 0, k: 13 }; }
-      if (ev.dene > 0) { const w = Math.sin(ev.dene * 34) * clamp(ev.dene * 4, 0, 1); return { ...o, lean: 0.2 + w * 0.05, hip: -15, f1: [4.5, 0], f2: [-4, 0], h1: [11.6 + w * 1.1, -22], h2: ev.fener ? [4.5, -15] : [8, -24], z1: 2, z2: -2.4, head: 0.12, k: 24 }; } // mandalı yoklar
+      if (ev.dene > 0 || (ev.ac && ev.st === 'ev' && ev.kapi < 0.5)) { const [kx, ky] = kolUcu(ev, s.L.pro), w = ev.dene > 0 && ev.dene < 0.75 ? Math.sin(ev.dene * 34) * clamp(ev.dene * 4, 0, 1) : 0; return { ...o, lean: 0.24 + w * 0.05, hip: -15, f1: [5.5, 0], f2: [-4, 0], h1: [kx - p.x, ky - p.y], h2: ev.fener ? [4.5, -15] : [8, -24], z1: 2, z2: -2.4, head: 0.12, k: 24 }; } // mandalı yoklar
     }
     if (p.low && p.ground) {
       if (ev) return { ...o, hip: -4.9 + br * 0.12, lean: 0.16 + br * 0.012, f1: [8.6, 0], f2: [3.4, 0], h1: [7.4, -6.6], h2: [5.6, -5.4], z1: 3.6, z2: -3.2, head: 0.12 + Math.sin(t * 0.5) * 0.04, k: 6 }; // sofraya oturur
       if (p.hide) { const so = Math.sin(t * 1.5); return { ...o, hip: -5.4, lean: 0.62 - so * 0.09, f1: [7.4, 0], f2: [-6.5, 0], h1: past ? [6.6, -14.4] : [7.5, -6 - so * 0.5], h2: [4.5, -8 - so * 0.6], z1: 0.5, head: 0.42 - so * 0.12, k: 8 }; } // çöker; yalnız soluğu sürer
       if (v > 6) return { ...o, hip: -8.8 + Math.sin(ph * 2 * TAU) * 0.4, lean: 1.02, f1: this.foot(ph, 0).map((q, i) => (i ? q * 0.7 : q + 1)), f2: this.foot(ph + 0.5, 0).map((q, i) => (i ? q * 0.7 : q + 1)), h1: [11 - Math.sin(ph * TAU) * 2.4, -4.5], h2: [9 + Math.sin(ph * TAU) * 2.4, -4], head: -0.1, k: 16 };
 return { ...o, hip: -7.4 + br * 0.15, lean: 0.62, f1: [6.4, 0], f2: [-7.4, 0], h1: [7.6, -5.2], h2: [5.2, -4.4], z1: 3, z2: -3, head: 0.28, k: 13 }; // çömelir, bir dizi yerde
+    }
+    if (p.state === 'deve' && (s.deve?.st === 'biner' || s.deve?.st === 'inis')) {
+      const d = s.deve, v = d.cik || 0, in2 = d.st === 'inis', yer = (d.ay ?? p.y) - p.y, yuru = in2 ? v <= 0 : d.t < d.yur, e = (a, b) => ease(clamp((v - a) / (b - a), 0, 1));
+      if (yuru) { const q = d.t * 2.1; return { ...o, lean: 0.1, hip: -15.3, f1: this.foot(q, 0.3), f2: this.foot(q + 0.5, 0.3), h1: [7, -16], h2: [3, -13.6], k: 22 }; }
+      const bac = e(0.3, 0.9), it = Math.sin(v * Math.PI); return { ...o, hip: lerp(-14.8, -5.2, e(0.35, 1)), lean: 0.08 + 0.62 * it, f2: [lerp(-3.4, 6, e(0, 0.35)), v < 0.35 ? lerp(yer, Math.max(5.4, yer - 9), e(0, 0.3)) : Math.min(5.4 + 4 * (1 - v), yer)], f1: [lerp(3.6, 8.5, bac) - 5 * Math.sin(bac * Math.PI), lerp(yer, 4.5, bac) - 7 * Math.sin(bac * Math.PI)], h1: [8.4, -10], h2: [7.6, -9], w1: in2 ? [d.x + lerp(4, 8, v), d.y - lerp(15, 33, v)] : [d.x + 6, d.y - 33.5], w2: in2 ? [d.x + lerp(0, 5, v), d.y - lerp(16, 32, v)] : [d.x + 3, d.y - 32.5], wa: ease(clamp(v / 0.2, 0, 1)) * ease(clamp((1 - v) / 0.15, 0, 1)), z1: 2.4, z2: -2.4, fz: 2.4, head: 0.1 - 0.2 * it, k: 24 };
     }
     if (p.state === 'deve') { const w = Math.sin(t * 3.4), d = s.deve || {}, e = p.low ? 1 : 0; return { ...o, hip: -5.2 + w * 0.5, lean: lerp(0.06 - w * 0.06 + (d.fir || 0) * (0.34 + 0.1 * Math.sin(t * 5.3)), 1.12, e), f1: [8.5, 4.5 + w * 0.4], f2: [7, 5.4 - w * 0.4], h1: past && !e ? this.nose : [lerp(8.4, 14, e), lerp(-10, -7, e)], h2: [lerp(7.6, 12.6, e), lerp(-9, -6, e)], z1: 2.4, z2: -2.4, fz: 3, head: lerp(w * 0.05 + (d.fir > 0.3 ? 0.5 : 0), 0.3, e), k: 12 }; } // hörgücün üstünde: deveyle birlikte sallanır, eğilince boynuna yatar
     if (p.lured) return { ...o, lean: -0.1 + run * 0.1, hip: -15.4, f1: this.foot(ph, run), f2: this.foot(ph + 0.5, run), h1: [9, -21 + Math.sin(t * 3) * 0.6], h2: [6, -19], head: -0.2, k: 16 }; // eli ışığa uzanır
@@ -95,19 +100,29 @@ return { ...o, hip: -7.4 + br * 0.15, lean: 0.62, f1: [6.4, 0], f2: [-7.4, 0], h
       const up = p.vy < 0, w = clamp((p.vy + 60) / 300, 0, 1); if (s.load) return { ...o, lean: 0.05, hip: -15, f1: [5, -4], f2: [-3, -1], h1: [8.4, -14], h2: [7.6, -12.6], z1: 1.6, z2: -1.6, k: 18 };
       return { ...o, lean: 0.12 * run, hip: -16, f1: up ? [lerp(2, 6.5, clamp(1 + p.vy / 300, 0, 1)), lerp(-1, -8, clamp(1 + p.vy / 300, 0, 1))] : [lerp(6.5, 5, w), lerp(-8, 0.6, w)], f2: up ? [-7, 1.5] : [lerp(-7, -1.5, w), lerp(1.5, -1.6, w)], h1: up ? [6, -20] : [lerp(6, 9.5, w), lerp(-20, -30, w)], h2: up ? [-6, -17] : [lerp(-6, -9, w), lerp(-17, -28, w)], head: lerp(-0.18, 0.3, w), k: 16 };
     }
-    if (p.eg > 0) { const w = Math.sin(clamp(p.eg / 0.44, 0, 1) * Math.PI) ** 0.7; return { ...o, hip: lerp(-15.4, -8.4, w), lean: lerp(0.08, 0.98, w), f1: [4.4, 0], f2: [-5.6, 0, 0.35 * w], h1: [lerp(8.2, 12.4, w), lerp(-14, -3.2, w)], h2: [lerp(7.4, 10.6, w), lerp(-12.6, -2.4, w)], z1: 1.8, z2: -1.8, head: lerp(0.1, 0.3, w), k: 26 }; } // çömelir, iki eliyle yerden alır ya da yere koyar
-    if (p.lev > 0) { const u = clamp(p.lev / 0.5, 0, 1), w = Math.sin(u * Math.PI); return { ...o, lean: 0.12 + 0.36 * w, hip: -14.8, h1: [9 - w * 1.5, lerp(-13, -25, u)], h2: [7.6 - w * 1.5, lerp(-12, -23, u)], f1: [4, 0], f2: [-4.5, 0], z1: 0.8, z2: -0.8, head: 0.1, k: 24 }; }
+    if (!(p.eg > 0)) this.egL = 0;
+    if (p.eg > 0) { if (!(p.eg <= (this.egL || 0))) this.egT = p.eg; this.egL = p.eg; const w = Math.sin(clamp(p.eg / this.egT, 0, 1) * Math.PI) ** 0.55, S = p.is?.al ? p.is.s : null; return { ...o, hip: lerp(-15.4, -8.4, w), lean: lerp(0.08, 0.98, w), f1: [4.4, 0], f2: [-5.6, 0, 0.35 * w], h1: [lerp(8.6, (p.egx || 11) + 1, w), lerp(-14, -2.4, w)], h2: [lerp(7.8, (p.egx || 11) - 1, w), lerp(-12.6, -1.6, w)], w1: S && [S.x + p.face * 0.4, S.y - 2], w2: S && [S.x - p.face * 3.6, S.y - 3], wa: S ? ease(clamp(p.is.t / 0.24, 0, 1)) : 0, z1: 3, z2: -3, head: lerp(0.1, 0.3, w), k: 40 }; } // çömelir, iki eliyle yerden alır ya da yere koyar
+    if (p.lev > 0 && p.lk) { // kolu iki eliyle kavrar, gövdesiyle götürür; düğümü çökerek çözer
+      const u = 1 - p.lev / 0.5, K = p.lk, l = K.l, tut = ease(clamp(u / 0.2, 0, 1)) * ease(clamp((0.98 - u) / 0.24, 0, 1)), st = ease(clamp(u / 0.5, 0, 1)), adim = Math.sin(Math.min(1, u / 0.5) * Math.PI) * 1.6;
+      if (!l) { const w = Math.sin(t * 30) * 0.7 * tut, D = (K.x - p.x) * p.face, al = K.h < 8; return { ...o, lean: (al ? 0.86 : 0.5) * tut, hip: lerp(-15, al ? -9.4 : -12.6, tut), f1: [5, 0], f2: [-5, 0], h1: [9, -14], h2: [7, -13], w1: [K.x + w, p.y - K.h - 1.4], w2: [K.x - p.face * 3 - w, p.y - K.h + 1], wa: D < 21 ? tut : 0, z1: 1.6, z2: -1.6, head: 0.24, k: 24 }; }
+      const a = l.a ?? (l.on ? 0.62 : -0.55), g = (r) => [l.x + Math.sin(a) * r, l.y - 7 - Math.cos(a) * r], G = g(19), gx = (G[0] - p.x) * p.face, ox = clamp(gx - 10.5, -7, 8) * tut, yuk = Math.sin(clamp((u - 0.16) / 0.5, 0, 1) * Math.PI), yon = (l.on ? 1 : -1) * p.face;
+      return { ...o, ox, lean: 0.1 + (0.1 + 0.26 * yuk * yon) * tut, hip: -15 + Math.abs(ox) * 0.22 + yuk * 0.9, f1: [5 - ox * 0.45, -adim * (1 - st)], f2: [-4.6 - ox * 0.65, 0], h1: [9, -20], h2: [8, -17], w1: g(19.4), w2: g(14.2), wa: tut, z1: 1.3, z2: -1.3, head: 0.06, k: 30 };
+    }
     if (s.gul && (p.pull === s.gul || (p.push && s.gul.itv > 0.5))) { // gülle: eller demirin yüzünde, ağırlık topuklarda
       const G = s.L.gulle, g = s.gul, cek = p.pull === g, dn = p.face, bx = (G.x + Math.sin(g.a) * G.len - p.x) * dn, by = G.y + Math.cos(g.a) * G.len - p.y, z = g.zor || 0, st = Math.abs(p.vx) > 3, tt = z > 0.8 ? Math.sin(t * 31) * 0.35 * (z - 0.6) : 0, ox = cek ? -2 * z : -6.5, el = (a) => [bx - Math.cos(a) * G.r - ox + tt, by + Math.sin(a) * G.r], top = Math.asin(clamp((-24 - by) / G.r, -0.35, 0.87));
       const f = (u) => { const q = this.foot(u, 0.22); return [q[0] * 0.9 + (cek ? 2 + 6.5 * z : -4.5), q[1] * (1 - 0.4 * z)]; }, y = cek ? 0.06 - 0.6 * z : 0.52;
       return { ...o, ox, lean: y + (st ? Math.sin(ph * 2 * TAU) * 0.03 : 0), hip: (cek ? -14.4 + 3.4 * z : -12.8), f1: st ? f(ph) : [cek ? 5 + 8 * z : 4, 0, cek ? -0.35 * z : 0], f2: st ? f(ph + 0.5) : [cek ? -2 + 5.5 * z : -9.5, 0], h1: el(top - 0.16), h2: el(top + 0.24), z1: 3, z2: -3, head: cek ? 0.1 + 0.35 * z : 0.3, k: 20 };
     }
     if (p.pull) { // kulptan tutar; çekerken topuklarına yüklenir, iterken omuzunu verir
+      if (p.pull.h < 22) { // alçak demir: dizini kırar, iki avucunu kenarına dayayıp sürer
+        const c = p.pull, kx = p.face > 0 ? c.x : c.x + c.w, mv = (p.vx * p.face) / 50, st = Math.abs(p.vx) > 4, f = (u) => { const q = this.foot(u, 0.16); return [q[0] * 0.9 - 5 - 1.5 * Math.max(0, mv), q[1] * 0.8]; };
+        return { ...o, ox: -2, lean: 1.02 - 0.14 * Math.max(0, -mv) + (st ? Math.sin(ph * 2 * TAU) * 0.03 : 0), hip: -10.6, f1: st ? f(ph) : [-1, 0], f2: st ? f(ph + 0.5) : [-9, 0], h1: [9, -5], h2: [8, -4.4], w1: [kx + p.face * 1.4, c.y + c.h - 5.2], w2: [kx + p.face * 0.2, c.y + c.h - 3.6], wa: 1, z1: 2.4, z2: -2.4, head: -0.2, k: 20 };
+      }
       const c = p.pull, gx = (p.face > 0 ? c.x - p.x : p.x - c.x - c.w) + 1.6, mv = clamp((p.vx * p.face) / 50, -1, 1), back = Math.max(0, -mv), fw = Math.max(0, mv), st = Math.abs(p.vx) > 4, f = (u) => { const q = this.foot(u, 0.3); return [q[0] * 1.2 + (back ? 3.6 * back : -4 * fw), q[1]]; };
       return { ...o, lean: 0.1 - 0.62 * back + 0.42 * fw + (st ? Math.sin(ph * 2 * TAU) * 0.03 : 0), hip: -14.6 + back * 1.6 + fw * 1.2, f1: st ? f(ph) : [3.4, 0], f2: st ? f(ph + 0.5) : [-3.6, 0], h1: [gx, -20], h2: [gx, -17.4], z1: 1.4, z2: -1.4, head: 0.1 + back * 0.32, k: 20 };
     }
     if (p.push) {
-      return { ...o, ox: -7.5, lean: 0.56, hip: -13.2 + Math.sin(ph * 2 * TAU) * 0.5, f1: this.foot(ph, 0.25).map((q, i) => (i ? q : q * 1.3 - 1)), f2: this.foot(ph + 0.5, 0.25).map((q, i) => (i ? q : q * 1.3 - 1)), h1: [12.6, -22], h2: [12.6, -17], head: 0.25, k: 18 };
+      return { ...o, ox: -7.5, lean: 0.56, hip: -13.2 + Math.sin(ph * 2 * TAU) * 0.5, f1: this.foot(ph, 0.25).map((q, i) => (i ? q : q * 1.3 - 1)), f2: this.foot(ph + 0.5, 0.25).map((q, i) => (i ? q : q * 1.3 - 1)), h1: [12.6, -22], h2: [12.6, -17], w1: [p.x + p.face * 5.2, p.y - 22], w2: [p.x + p.face * 5.2, p.y - 16.6], wa: 1, z1: 2, z2: -2, head: 0.25, k: 18 };
     }
     if (p.stun > 0) return { ...o, hip: -9 - (0.42 - p.stun) * 9, lean: 0.62, f1: [5, 0], f2: [-5.5, 0], h1: [8, -3], h2: [3, -8], head: 0.35, k: 26 };
     if (p.slide) { // yan döner, arkaya yaslanır, ön ayağıyla frenler, bir eli toprakta
@@ -129,8 +144,9 @@ return { ...o, hip: -7.4 + br * 0.15, lean: 0.62, f1: [6.4, 0], f2: [-7.4, 0], h
       else if (!past && this.exert > 0.5) { r.lean += 0.1; r.head -= 0.06; }
       return r;
     }
+    if (s.elBak > 0 && v < 8 && p.ground && !p.low) { const u = ease(clamp(s.elBak / 0.5, 0, 1)) * ease(clamp((3.4 - s.elBak) / 0.7, 0, 1)), ac = ease(clamp((2.2 - s.elBak) / 0.5, 0, 1)); return { ...o, hip: -16, lean: 0.07 * u, h1: [lerp(3.2, 7.6, u), lerp(-13.6, -19.5, u)], h2: [lerp(-2.6, lerp(2, 6.2, ac), u), lerp(-13.6, lerp(-14, -18.4, ac), u)], z1: 1, z2: -1.4, head: 0.42 * u, k: 6 }; } // elindeki ışık evle birlikte gitmiştir: boş avucuna bakar
     if (s.dam && s.dam.bak > 0.05 && !past) { const u = ease(clamp(s.dam.bak / 0.8, 0, 1)); return { ...o, hip: -16, lean: -0.13 * u, h1: [lerp(3.2, 5.6, u), lerp(-13.6, -19, u)], h2: [lerp(-2.6, 3.6, u), lerp(-13.6, -17, u)], head: -0.72 * u, k: 5 }; } // başını kaldırır, elleri göğsünde
-    if (p.duvT > 0 && !s.load && !past) { const w = Math.sin(t * 2.2) * 0.5; return { ...o, ox: -5.6, lean: 0.3, hip: -15, f1: [3.6, 0], f2: [-4.4, 0], h1: [12.4, -28.5 + w], h2: [12.2, -20 - w], z1: 3, z2: -2.6, head: -0.26, k: 13 }; } // önü kapalı: avuçlarını duvara dayar, yukarı bakar
+    if (p.duvT > 0 && !s.load && !past) { const w = Math.sin(t * 2.2) * 0.5; return { ...o, ox: -5.6, lean: 0.3, hip: -15, f1: [3.6, 0], f2: [-4.4, 0], h1: [12.4, -28.5 + w], h2: [12.2, -20 - w], w1: [p.x + p.face * 5.4, p.y - 28.5 + w], w2: [p.x + p.face * 5.4, p.y - 20 - w], wa: clamp(p.duvT * 6, 0, 1), z1: 3, z2: -2.6, head: -0.26, k: 13 }; } // önü kapalı: avuçlarını duvara dayar, yukarı bakar
     if (Math.abs(this.uc || 0) > 0.25 && !s.load && !past) { // uçurum dibinde ayak uçları boşta: kollarıyla denge arar
       const e = this.uc, w = Math.sin(t * 7.3) * 0.6 + Math.sin(t * 11.9) * 0.4, u = Math.sin(t * 5.1); return { ...o, lean: -0.2 * e + 0.05 * w, hip: -14.6 + 0.35 * u, f1: [1.8, 0], f2: [-3.2, 0], h1: [7.4 + u * 1.4, -21.5 - w * 4.6], h2: [-8.2 - u * 1.2, -21 + w * 4.8], z1: 5.4, z2: -5.4, head: 0.34 * e, k: 10 };
     }
@@ -227,7 +243,7 @@ return { ...o, hip: -7.4 + br * 0.15, lean: 0.62, f1: [6.4, 0], f2: [-7.4, 0], h
     const old = this.ph;
     const rn = clamp((Math.abs(p.vx) - 24) / 150, 0, 1); this.slope = lerp(this.slope || 0, p.ground ? clamp((p.sl || 0) * p.face, -1.6, 1.6) : 0, 1 - Math.exp(-dt * 14)); if (p.ground) this.ph += ((p.pull ? p.vx * p.face : Math.abs(p.vx)) * dt) / (p.pull && p.pull === s.gul ? 13 : p.push ? 27 : p.low ? 14 : lerp(26.5, 46, ease(clamp((Math.abs(p.vx) - 66) / 62, 0, 1))) * clamp(Math.abs(p.vx) / 58, 0.35, 1));
     if (Math.floor(old * 2) !== Math.floor(this.ph * 2) && p.ground && p.state === 'free') this.steps++;
-    if (!s.load && !s.dead) this.land = 0; const g = yukPoz(s, this.gv.poz(this, s, this.pose(s, t), dt, t), t); if (s.pro && s.pro.fener && !s.pro.al && !s.pro.gec && s.pro.dene <= 0 && !p.low) { g.h2 = [5.4 + (p.ground && Math.abs(p.vx) > 10 ? Math.sin(this.ph * TAU) * 0.8 : 0), -16 + Math.sin(this.ph * 2 * TAU) * 0.35]; g.z2 = -2.6; } g.z1 ??= 3; g.z2 ??= -3; g.fz ??= 1.5; g.roll ??= 0; g.ox ??= 0; if (p.ground && p.state === 'free' && !g.flat && Math.abs(this.slope || 0) > 0.03) for (const f of ['f1', 'f2', 'h1', 'h2']) if (g[f][1] > -11) g[f] = [g[f][0], g[f][1] + g[f][0] * this.slope]; if (p.state !== 'climb') this.gr = null;
+    if (!s.load && !s.dead) this.land = 0; const g = yukPoz(s, this.gv.poz(this, s, this.pose(s, t), dt, t), t); if (s.pro && s.pro.fener && !s.pro.al && !s.pro.gec && s.pro.dene <= 0 && !p.low) { g.h2 = [5.4 + (p.ground && Math.abs(p.vx) > 10 ? Math.sin(this.ph * TAU) * 0.8 : 0), -16 + Math.sin(this.ph * 2 * TAU) * 0.35]; g.z2 = -2.6; } g.z1 ??= 3; g.z2 ??= -3; g.fz ??= 1.5; g.roll ??= 0; g.ox ??= 0; if (g.w1 && g.wa > 0) { this.w1 = g.w1; this.w2 = g.w2; this.wa = g.wa; } else this.wa = Math.max(0, (this.wa || 0) - dt * 9); if (p.ground && p.state === 'free' && !g.flat && Math.abs(this.slope || 0) > 0.03) for (const f of ['f1', 'f2', 'h1', 'h2']) if (g[f][1] > -11) g[f] = [g[f][0], g[f][1] + g[f][0] * this.slope]; if (p.state !== 'climb') this.gr = null;
     // gövde yarım turu omuzdan döner: önden geçerek
     const skid = p.ground && p.state === 'free' && !p.swim && !p.pull && p.vx * p.face < -25; const tw = p.ground && p.state === 'free' && !p.pull && !p.push && !p.low ? Math.sin(this.ph * TAU) * 0.2 * rn : 0; const ty = (g.yaw === undefined ? tw : 0) + (g.yaw ?? (skid ? (p.vx > 0 ? REST : Math.PI - REST) : p.face > 0 ? REST : Math.PI - REST)); this.doner(ty, p, g, dt); this.face = Math.cos(this.yaw);
     this.skv += ((-Math.abs(p.vx) * 0.026 - this.sk) * 90 - this.skv * 9 - (this.ac || 0) * 0.05) * dt; this.sk = clamp(this.sk + this.skv * dt, -6 + 4 * (this.wet || 0), 5 - 3 * (this.wet || 0));
@@ -241,8 +257,10 @@ return { ...o, hip: -7.4 + br * 0.15, lean: 0.62, f1: [6.4, 0], f2: [-7.4, 0], h
     const h = this.toWorld(p, Math.sin(this.q.lean) * 13 - 3.8, this.q.hip - Math.cos(this.q.lean) * 15.5 + this.bz.dy);
     const still = p.swim ? 0.25 : 1, agir = this.wet || 0, wd = (-p.vx * 1.6 - 40 * this.face) * still * (1 - 0.45 * agir) + (this.ruz || 0) * 170 * still * (1 - 0.6 * agir);
     if (s.dead && this.rd) { this.stepRag(s, dt); n[0] = this.rd[1].x; n[1] = this.rd[1].y; h[0] = this.rd[0].x; h[1] = this.rd[0].y; } else if (!s.dead) { this.rd = null; this.rside = undefined; this.pin = this.bas = null; this.nofloor = false; }
-    this.scarf.step(n[0], n[1], wd, p.swim ? -10 : 95 + 190 * agir, Math.min(dt, 0.03), t, s.dead && this.rd && !this.nofloor ? s.floorUnder(n[0], n[1] - 5) - 1 : p.ground ? p.y - 1.4 : 1e9);
-    this.braid.step(h[0], h[1], wd * 0.5, p.swim ? 5 : 260, Math.min(dt, 0.03), t + 4, s.dead && this.rd && !this.nofloor ? s.floorUnder(h[0], h[1] - 5) - 1 : 1e9);
+    // ölen bedenin kumaşı kendi düştüğü yere yatar; düştüğü kıyının zeminine değil
+    const yat = (q) => { let m = -1e9; for (const o of this.rd) if (Math.abs(o.x - q[0]) < 30) m = Math.max(m, o.y); const f = s.floorUnder(q[0], q[1] - 3); return (f < q[1] - 4 || f > m + 40 ? m : f) - 1; }, olu = s.dead && this.rd && !this.nofloor;
+    this.scarf.step(n[0], n[1], wd, p.swim ? -10 : 95 + 190 * agir, Math.min(dt, 0.03), t, olu ? yat(n) : p.ground ? p.y - 1.4 : 1e9);
+    this.braid.step(h[0], h[1], wd * 0.5, p.swim ? 5 : 260, Math.min(dt, 0.03), t + 4, olu ? yat(h) : 1e9);
   }
   // Ağırlık: gövde pozun peşinden yay gibi gelir. Yere basınca çöker, hızlanınca geride kalır, durunca öne taşar
   weight(p, g, dt, rn, q) {
@@ -287,12 +305,12 @@ return { ...o, hip: -7.4 + br * 0.15, lean: 0.62, f1: [6.4, 0], f2: [-7.4, 0], h
     for (const [a, b] of this.bones) { const A = P[a], B = P[b], dx = (B.x - B.px - A.x + A.px) * 0.025, dy = (B.y - B.py - A.y + A.py) * 0.025; A.px -= dx; A.py -= dy; B.px += dx; B.py += dy; }
     if (tone > 0.001) { const n = P[1], h = P[2], l = Math.hypot(h.x - n.x, h.y - n.y) || 1, ax = (h.x - n.x) / l, ay = (h.y - n.y) / l; P.forEach((o, i) => { if (i === 1 || i === 2) return; const [u, v] = this.shape[i]; o.x += (n.x + u * ax - v * ay - o.x) * tone; o.y += (n.y + u * ay + v * ax - o.y) * tone; }); }
     const far = (a, b, m) => { const A = P[a], B = P[b], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 0.01; if (d >= m) return; const c = ((d - m) / d) * 0.35; A.x += dx * c; A.y += dy * c; B.x -= dx * c; B.y -= dy * c; };
-    const hinge = (a, b, c, g) => { const A = P[a], B = P[b], C = P[c], ux = B.x - A.x, uy = B.y - A.y, l = Math.hypot(ux, uy) || 1, nx = -uy / l, ny = ux / l, off = (C.x - B.x) * nx + (C.y - B.y) * ny; if (off * g < 0) { C.x -= nx * off * 0.5; C.y -= ny * off * 0.5; B.x += nx * off * 0.25; B.y += ny * off * 0.25; } }; // diz ve dirsek ters bükülmez
+    const hinge = (a, b, c, g) => { const A = P[a], B = P[b], C = P[c], ux = B.x - A.x, uy = B.y - A.y, l = Math.hypot(ux, uy) || 1, nx = -uy / l, ny = ux / l, off = (C.x - B.x) * nx + (C.y - B.y) * ny; if (off * g < 0) { C.x -= nx * off * 0.5; C.y -= ny * off * 0.5; for (const Q of [A, B]) { Q.x += nx * off * 0.25; Q.y += ny * off * 0.25; } } }; // diz ve dirsek ters bükülmez
     for (let k = 0; k < 8; k++) {
       for (const [a, b, l] of this.bones) { const A = P[a], B = P[b], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 0.01, c = ((d - l) / d) * 0.5; A.x += dx * c; A.y += dy * c; B.x -= dx * c; B.y -= dy * c; }
       far(0, 2, 14.6); far(1, 7, 10); far(1, 9, 10); far(2, 8, 7.5); far(2, 10, 7.5); far(1, 4, 5.5); far(1, 6, 5.5); hinge(2, 7, 8, sd); hinge(2, 9, 10, sd); hinge(1, 3, 4, -sd); hinge(1, 5, 6, -sd);
       this.pin?.(P, H, k);
-      if (this.nofloor) continue; for (let i = 0; i < 11; i++) { const o = P[i], g = s.floorUnder(o.x, o.y - 5) - (i === 0 ? 4.6 : i < 3 ? 2.8 : 1.5); if (o.y - g > 30) o.x = o.px; else if (o.y > g) { o.y = g; o.hit = 1; } }
+      if (this.nofloor) continue; for (let i = 0; i < 11; i++) { const o = P[i], g = s.floorUnder(o.x, o.y - 5) - (i === 0 ? 4.6 : i < 3 ? 2.8 : 1.5); if (o.y - g > 30) { o.x = o.px; if (i !== 2) { const d = P[2].x - o.x; o.x = o.px = o.x + Math.sign(d) * Math.min(0.5, Math.abs(d)); } } else if (o.y > g) { o.y = g; o.hit = 1; } }
     }
     for (const o of P) if (o.hit) { o.hit = 0; o.px = o.x - (o.x - o.px) * 0.86; o.py = Math.max(o.py, o.y - 0.4); }
   }
@@ -364,9 +382,11 @@ return { ...o, hip: -7.4 + br * 0.15, lean: 0.62, f1: [6.4, 0], f2: [-7.4, 0], h
       if (light) { c.strokeStyle = light.c; c.lineWidth = 0.4; for (const u of [0.2, 0.9, 1.6]) { c.globalAlpha = 0.16; c.beginPath(); c.arc(-f * 1.2, -6.3, 4.2 - u, light.d[0] > 0 ? -1.3 : -2.6, light.d[0] > 0 ? -0.5 : -1.8); c.stroke(); } c.globalAlpha = 1; }
     })(P, Math.cos(this.yaw + (this.hy || 0)), Math.sin(this.yaw + (this.hy || 0)), (x, y, z = 0) => [x * Math.cos(this.yaw + (this.hy || 0)) - z * Math.sin(this.yaw + (this.hy || 0)), y]);
     const wrap = (c) => { at(c); const w = wide(3.1, 3.4), X = P(nx + 0.3, 0)[0]; c.rotate(0); c.fillStyle = red; c.beginPath(); c.ellipse(X, ny - 0.5 - b.sh * 0.5, w, 1.9, lean * cy, 0, TAU); c.fill(); c.globalAlpha = 0.34; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X - 0.2, ny + 0.35 - b.sh * 0.5, w * 0.92, 1, lean * cy, 0, TAU); c.fill(); c.globalAlpha = 0.5; c.strokeStyle = '#000'; c.lineWidth = 0.35; c.beginPath(); c.ellipse(X, ny - 0.6 - b.sh * 0.5, w * 0.8, 0.9, lean * cy, 0.2, 2.8); c.stroke(); c.globalAlpha = 1; };
-    const A = [[q.h1, 3, q.z1], [q.h2, -3, q.z2]].sort((u, v) => near(u[1]) + u[2] * 0.01 - near(v[1])), F = [[q.f1, q.fz], [q.f2, -q.fz]].sort((u, v) => near(u[1]) - near(v[1])), X = p.x, Y = p.y - 20, run = (k, ...fs) => this.lit(ctx, X, Y, light, k, (c) => fs.forEach((f) => { c.save(); f(c); c.restore(); }));
+    // elin tuttuğu şey dünyadadır: gövde ne yaparsa yapsın parmak oradan ayrılmaz
+    const tutar = (h, W, z) => { if (!(this.wa > 0) || !W || Math.abs(cy) < 0.3) return h; const a = this.wa; return [lerp(h[0], (W[0] - p.x - b.j + z * sy) / cy - (q.ox || 0), a), lerp(h[1], W[1] - p.y - this.gv.oy, a)]; }, H1 = tutar(q.h1, this.w1, q.z1), H2 = tutar(q.h2, this.w2, q.z2); this.el1 = H1;
+    const A = [[H1, 3, q.z1], [H2, -3, q.z2]].sort((u, v) => near(u[1]) + u[2] * 0.01 - near(v[1])), F = [[q.f1, q.fz], [q.f2, -q.fz]].sort((u, v) => near(u[1]) - near(v[1])), X = p.x, Y = p.y - 20, run = (k, ...fs) => this.lit(ctx, X, Y, light, k, (c) => fs.forEach((f) => { c.save(); f(c); c.restore(); }));
     // eli yüzündeyken o kol öndedir
-    const up = q.h1[1] < -24 && q.h1[0] > 3 && p.state === 'free' && !p.swim, fr = [A[0]], nr = [A[1]]; if (up && A[0][0] === q.h1) { nr.unshift(fr.pop()); }
+    const up = H1[1] < -24 && H1[0] > 3 && p.state === 'free' && !p.swim, fr = [A[0]], nr = [A[1]]; if (up && A[0][0] === H1) { nr.unshift(fr.pop()); }
     run(0.45, ...fr.map((a) => arm(a[0], a[1], a[2], far)), leg(F[0][0], F[0][1], far)); run(0.9, leg(F[1][0], F[1][1], ink)); run(1, body);
     if (back) { run(0.8, ...nr.map((a) => arm(a[0], a[1], a[2], ink))); run(1, wrap, face); this.tail(ctx, red, ink, light?.c); } else { run(1, face); run(0.8, wrap); light?.carry?.(ctx); run(1, ...nr.map((a) => arm(a[0], a[1], a[2], ink))); }
   }

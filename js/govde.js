@@ -65,7 +65,7 @@ export class Govde {
       return { ...g, ox: -7.6 - 1.4 * z, lean: 0.7 + l + 0.14 * z, hip: -13.5 + d * 1.5 + 1.1 * z, head: 0.12 + 0.22 * z - l * 0.4, f1: [b.f1[0] + 0.6, b.f1[1], b.f1[2]], f2: [b.f2[0] + 0.6, b.f2[1], b.f2[2]], h1: [13.5 + 1.4 * z, -21.4 + ti + d * 0.25], h2: [13.5 + 1.4 * z, -15.8 - ti + d * 0.25], z1: 2.4, z2: -2.4, k: 30 };
     }
     if (p.stun > 0) { const b = kare(INIS, 1302 + (0.42 - p.stun) * 170, this.inis?.ayna); this.inis = { t: 0.2, e: 0.7, stun: 1, ayna: this.inis?.ayna, r: 0, fr: 139 }; b.f1[1] = Math.min(0, b.f1[1] * 0.4); return { ...g, ...b, hip: b.hip + 6.6 * (1 - yum(0.42 - p.stun, 0.16, 0.46)), lean: b.lean + 0.34 * (1 - yum(0.42 - p.stun, 0.1, 0.42)), h1: [b.h1[0], b.h1[1] + 7 * (1 - yum(0.42 - p.stun, 0.1, 0.3))], z1: 3.6, z2: -3.6, k: 40 }; }
-    if (p.low || p.slide || g.flat || p.pull) { this.inis = this.dur = this.don = null; return g; }
+    if (p.low || p.slide || g.flat || p.pull || p.eg > 0 || p.lev > 0) { this.inis = this.dur = this.don = null; return g; }
     const el = past || s.load ? 0 : 1; // nefes tutarken el yüzde kalır
     const n = this.inis; if (n) {
       n.t += dt; const T = n.r > 0.5 ? 0.3 : 0.5, w = 1 - yum(n.t, T * 0.42, T); if (n.t >= T || n.stun) { if (n.t >= T) this.inis = null; }

@@ -19,14 +19,16 @@ void main(){
   u+=under*calm*vec2(sin(v.y*21.+T*1.7),cos(v.x*17.+T*1.3))*.0016;
   vec3 c;
   if(mixing>.5){
-    float w=n(vec2(atan(d.y,d.x)*3.,T*2.))*.05+n(v*vec2(as,1.)*9.)*.05;
+    float ac=smoothstep(.0,.34,rad), yk=smoothstep(.05,.34,dist); // halka doğarken ve kızın yakınında mercek gücü yoktur
+    float w=(n(vec2(atan(d.y,d.x)*3.,T*2.))*.05*yk+n(v*vec2(as,1.)*9.)*.05)*ac;
     float e=dist+w-rad; float ring=exp(-e*e*190.);
-    vec2 off=normalize(d+1e-5)*ring*.034*sin(e*62.)*calm;
+    vec2 off=normalize(d+1e-5)*ring*.034*sin(e*62.)*calm*ac*yk;
     float m=smoothstep(.022,-.022,e);
     vec3 a=S(A,u+off), b=S(B,u+off);
-    b.r=mix(b.r,S(B,u+off*1.8).r,ring);
-    c=mix(a,b,m)+ring*.075;
+    b.r=mix(b.r,S(B,u+off*1.8).r,ring*ac*yk);
+    c=mix(a,b,m)+ring*.075*ac;
   } else c=S(A,u);
+  c=mix(c,c*c*(3.-2.*min(c,1.)),.22); // karalar kara kalsın
   float vg=dot((v-.5)*vec2(1.05,1.12),(v-.5)*vec2(1.05,1.12)); c*=1.-vg*1.05;
   float ir=smoothstep(1.35-iris*1.12,.5-iris*.46,dist); c*=mix(1.,ir,step(.001,iris));
   float l=dot(c,vec3(.3,.59,.11));

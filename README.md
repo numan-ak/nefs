@@ -2,20 +2,20 @@
 
 Silüetten bir dünya, tek bir düğme: nefesini tut. Tutunca dün gelir, bırakınca bugün.
 
-**[▶ Tarayıcıda oyna](https://numanak.com/nefs/)** · [Tanıtım videosu](https://numanak.com/assets/nefs-demo.mp4) · [English](https://numanak.com/nefs/en/)
+**[▶ Tarayıcıda oyna](https://numanak.com/nefs/)** · [Tanıtım videosu](https://numanak.com/nefs/tanitim.mp4) · [English](https://numanak.com/nefs/en/)
 
 [![Nefes: kandilli bir odada, sofranın yanında duran küçük kız](icons/og.jpg)](https://numanak.com/nefs/)
 
 > A silhouette world and a single button: hold your breath. Yesterday returns while you hold it. A puzzle platformer about a girl searching for the owner of the house she woke up in. Turkish voice, Turkish and English subtitles.
 
-Bir evden çıkan küçük bir kızın, o evin sahibini arayışı. On bölüm, 62 oda. Limbo'dan ilham alan, bulmacalı bir platform oyunu. Adı *nefes* ve *nefs* sözcüklerinin ikisini de taşır; adres bu yüzden `/nefs/`.
+Bir evden çıkan küçük bir kızın, o evin sahibini arayışı. On bölüm, 61 oda. Limbo'dan ilham alan, bulmacalı bir platform oyunu. Adı *nefes* ve *nefs* sözcüklerinin ikisini de taşır; adres bu yüzden `/nefs/`.
 
-![Oyundan bir kare: sisli bir yamaçta yürüyen kız](tanitim.jpg)
+![Nefes: yıkık bir kentte duran kızın arkasından ona uzanan gölgesi](tanitim.jpg)
 
 - Bilgisayar, telefon ve tablet. Ana ekrana eklenince çevrimdışı da çalışır.
 - Türkçe ses, Türkçe ve İngilizce altyazı.
 - Sıfır bağımlılık: saf JavaScript, Canvas ve WebGL. Derleme adımı yok.
-- Hayvanlar her karede heykel gibi ışıklandırılır (`js/hacim.js`), nefsin bedeni akan dumandır (`js/duman.js`).
+- Hayvanlar her karede heykel gibi ışıklandırılır (`js/hacim.js`), nefis kızın kendi gölgesinden doğrulur (`js/golge.js`), vesveseler topraktan uzanan kollardır (`js/siluet.js`, `js/vesvese.js`).
 
 ## Çalıştırma
 

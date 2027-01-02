@@ -30,7 +30,7 @@ export class Input {
       }
       const f = R.get(e.pointerId); if (!f) return; const dy = q.y - f.y0, dx = q.x - f.x0; f.x = q.x; f.y = q.y;
       if (f.act && f.near === 'tut') { this.drag = true; t.x = Math.abs(dx) < 10 ? 0 : Math.max(-1, Math.min(1, dx / 34)); return; } // tuttuğun şeyi aynı parmakla çek
-      if (Math.hypot(dx, dy) > 13) f.moved = true; f.low = Math.max(f.low ?? f.y0, q.y); if (!f.jump && f.low - q.y > 20) { f.jump = f.jumped = true; f.top = q.y; this.pulse.add('jump'); } if (f.jump) { f.top = Math.min(f.top, q.y); if (q.y - f.top > 14) { f.jump = false; f.low = q.y; } } if (f.hold) { ring.style.left = `${f.x}px`; ring.style.top = `${f.y}px`; } syncR();
+      if (Math.hypot(dx, dy) > 13) f.moved = true; f.low = Math.max(f.low ?? f.y0, q.y); if (!f.jump && f.low - q.y > 20) { f.jump = f.jumped = true; f.top = q.y; this.tapJ = performance.now() + 230; this.pulse.add('jump'); } if (f.jump) { f.top = Math.min(f.top, q.y); if (q.y - f.top > 14) { f.jump = false; f.low = q.y; } } if (f.hold) { ring.style.left = `${f.x}px`; ring.style.top = `${f.y}px`; } syncR();
     });
     const end = (e) => {
       if (L && e.pointerId === L.id) { L = null; t.x = t.y = 0; dot.style.transform = ''; hide(dot); return; }

@@ -1,42 +1,44 @@
-// Bölümler: su çekildikçe ortaya çıkan batık yamaç. Ulaşılmamış bölümler hâlâ su altındadır.
+// Bölümler: yan yana duran on kıyı. Ulaşılan kıyıdan su çekilmiştir, ötekiler hâlâ su altındadır ve ne oldukları söylenmez
 import { yunus } from './yunus.js';
-import { rng, person, lantern, wreck, house, minaret, hoard, catfish, arches, crowd, frame, head, poplar, line, disc } from './art.js';
-import { dil, t } from './dil.js';
-const TAU = Math.PI * 2, HUE = [['#9db0ae', '#dfe9e4'], ['#8d9d9c', '#ffd29b'], ['#a89a78', '#ffe9a8'], ['#667b7f', '#a9c0c0'], ['#8890a8', '#e6ecff'], ['#83857f', '#ffb87a'], ['#6f7d6c', '#dfe8c4'], ['#ccd3d2', '#ffffff'], ['#6d5659', '#ffb79a'], ['#d8cfb8', '#fffaf0']];
-const ART = [
-  (c, w, y) => { wreck(c, w * 0.62, y); poplar(c, w * 0.88, y, 96, rng(4), true); },
-  (c, w, y) => { house(c, w * 0.52, y, 92, 66, rng(8), { half: true, win: () => 'rgba(255,214,140,.9)' }); minaret(c, w * 0.86, y, 128, 8); },
-  (c, w, y) => { hoard(c, w * 0.68, y, rng(3)); lantern(c, w * 0.68, y - 88, 46, '255,206,110'); },
-  (c, w, y) => { yunus(c, w * 0.72, y - 50, 1.2, { scale: 0.72, dir: -1, mouth: 0.5 }); },
-  (c, w, y) => { arches(c, w * 0.42, y, w * 0.56, 112, 3); },
-  (c, w, y) => { for (const [x, r] of [[0.6, 42], [0.79, 27], [0.91, 17]]) { const X = w * x, Y = y - r * 0.8; c.lineWidth = r * 0.24; c.beginPath(); c.arc(X, Y, r * 0.8, 0, TAU); c.stroke(); for (let i = 0; i < 10; i++) { const a = (i * TAU) / 10; line(c, r * 0.17, X + Math.cos(a) * r * 0.8, Y + Math.sin(a) * r * 0.8, X + Math.cos(a) * r * 1.08, Y + Math.sin(a) * r * 1.08); line(c, r * 0.07, X, Y, X + Math.cos(a) * r * 0.8, Y + Math.sin(a) * r * 0.8); } } },
-  (c, w, y) => { head(c, w * 0.58, y, 104); c.save(); c.translate(w * 0.58 + 128, y); c.scale(-1, 1); head(c, 0, 0, 96); c.restore(); },
-  (c, w, y) => { frame(c, w * 0.58, y, 1); c.fillRect(w * 0.73, y - 38, 40, 38); c.setLineDash([4, 4]); c.lineWidth = 1.5; c.strokeRect(w * 0.87, y - 38, 40, 38); c.setLineDash([]); },
-  (c, w, y) => { head(c, w * 0.72, y, 122); },
-  (c, w, y) => { c.fillRect(w * 0.62, y - 136, 62, 140); c.beginPath(); c.moveTo(w * 0.62 - 6, y - 134); c.lineTo(w * 0.62 + 31, y - 172); c.lineTo(w * 0.62 + 68, y - 134); c.fill(); c.save(); c.globalCompositeOperation = 'destination-out'; disc(c, w * 0.62 + 31, y - 106, 19); c.restore(); line(c, 3, w * 0.62 + 31, y - 106, w * 0.62 + 31, y - 120); line(c, 3, w * 0.62 + 31, y - 106, w * 0.62 + 41, y - 101); },
+import { rng, person, lantern, wreck, hoard, arches, line } from './art.js';
+import { agac, egriEv, sera, parkFeneri, govde, egrelti, tasEv } from './siluet.js';
+import { gunesCiz } from './gok.js';
+import { t } from './dil.js';
+const TAU = Math.PI * 2, W = 300, H = 390, Y = 312;
+const HUE = [['#26343a', '#9db6b8', '#dfe9e4'], ['#5c2622', '#f49648', '#ffd29b'], ['#4a432f', '#b8a67a', '#ffe9a8'], ['#2b3238', '#8d8b8c', '#c9c0c0'], ['#30364a', '#8f98b4', '#e6ecff'], ['#33322f', '#8f8a80', '#ffb87a'], ['#2b332c', '#7d8c7a', '#dfe8c4'], ['#5a666c', '#ccd6d8', '#ffffff'], ['#2a1f24', '#7d6266', '#ffb79a'], ['#4c4a44', '#d8cfb8', '#fffaf0']];
+const cark = (c, X, r) => { const y = Y - r * 0.9; c.lineWidth = r * 0.2; c.beginPath(); c.arc(X, y, r * 0.8, 0, TAU); c.stroke(); for (let i = 0; i < 12; i++) { const a = (i * TAU) / 12; line(c, r * 0.17, X + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8, X + Math.cos(a) * r * 1.06, y + Math.sin(a) * r * 1.06); if (i % 2) line(c, r * 0.07, X, y, X + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8); } c.beginPath(); c.arc(X, y, r * 0.16, 0, TAU); c.fill(); };
+const CIZ = [
+  (c) => { agac(c, 216, Y, 130, rng(4)); wreck(c, 128, Y); },
+  (c) => { c.save(); c.beginPath(); c.rect(0, 0, W, Y - 12); c.clip(); gunesCiz(c, 150, Y - 18, 58, 1, 0.4); c.restore(); c.fillRect(0, Y - 12, 62, 100); c.fillRect(238, Y - 12, 62, 100); },
+  (c) => { hoard(c, 150, Y, rng(3)); },
+  (c) => { c.save(); yunus(c, 156, Y - 92, 1.2, { scale: 0.56, dir: -1, mouth: 0.1 }); c.restore(); },
+  (c) => { arches(c, 24, Y, 252, 150, 3); },
+  (c) => { cark(c, 112, 62); cark(c, 212, 40); cark(c, 262, 20); },
+  (c) => { const r = rng(5); egriEv(c, 78, Y, 56, 100, -0.16, r); egriEv(c, 158, Y, 66, 134, 0.14, r); egriEv(c, 238, Y, 48, 84, -0.1, r); },
+  (c) => { sera(c, 46, Y, 168, 108, rng(3), {}); parkFeneri(c, 250, Y, 90); },
+  (c) => { const r = rng(9); for (const x of [34, 104, 172, 262]) govde(c, x, Y, 14 + r() * 10, 190, r, { dal: 3 }); egrelti(c, 140, Y, 26, r); },
+  (c) => { c.fillRect(112, Y - 178, 76, 184); c.beginPath(); c.moveTo(104, Y - 176); c.lineTo(150, Y - 224); c.lineTo(196, Y - 176); c.fill(); tasEv(c, 30, Y, 70, 48, rng(6), {}); c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(150, Y - 140, 23, 0, TAU); c.fill(); c.restore(); line(c, 3, 150, Y - 140, 150, Y - 157); line(c, 3, 150, Y - 140, 162, Y - 134); },
 ];
-export function depths(root, o) {
-  const H = 172, el = (tag, p = {}, ...k) => { const n = Object.assign(document.createElement(tag), p); if (p.textContent) n.textContent = t(p.textContent); n.append(...k); return n; };
-  const open = o.cps.map((cp) => o.done || cp <= o.best), reach = Math.max(1, open.filter(Boolean).length), box = el('div', { className: 'depth' });
-  root.append(el('h2', { textContent: 'Su çekildikçe' }), el('p', { className: 'lead', textContent: dil.ad === 'en' ? `${o.mem.size} / 5 memories found.` : `${o.mem.size} / 5 anı bulundu.` }), box);
-  o.names.forEach((name, i) => {
-    const cv = el('canvas'), b = el('button', { className: 'floor' + (open[i] ? '' : ' under') + (i === o.now ? ' here' : ''), disabled: !open[i], onclick: () => o.go(o.cps[i]) }, cv, el('span', { className: 'nm' }, el('b', { textContent: open[i] ? name : 'Su altında' }), el('small', { textContent: open[i] ? o.asks[i] : '' }), el('small', { className: 'cv', textContent: open[i] ? o.conf[i] : '' })));
-    b.style.setProperty('--h', `${H}px`); b.setAttribute('aria-label', dil.ad === 'en' ? open[i] ? `Chapter ${i + 1}, ${t(name)}` : `Chapter ${i + 1} is still under water` : open[i] ? `${i + 1}. bölüm, ${name}` : `${i + 1}. bölüm henüz su altında`); box.append(b);
-    requestAnimationFrame(() => paint(cv, i));
-  });
-  const wave = 'M0 9' + Array.from({ length: 24 }, (_, i) => `q12.5 ${i % 2 ? 9 : -9} 25 0`).join('') + 'V20H0z';
-  const water = el('div', { className: 'sea', innerHTML: `<svg viewBox="0 0 600 20" preserveAspectRatio="none" aria-hidden="true"><path d="${wave}"/></svg>` }); box.append(water);
-  water.style.top = o.calm ? `${reach * H}px` : '0px'; if (!o.calm) setTimeout(() => { water.style.top = `${reach * H}px`; }, 260);
-  if (reach >= o.names.length) water.classList.add('gone');
-  setTimeout(() => box.children[o.now]?.scrollIntoView?.({ block: 'center', behavior: o.calm ? 'auto' : 'smooth' }), 500);
-  function paint(cv, i) {
-    const w = cv.clientWidth || 600, d = Math.min(2, devicePixelRatio || 1); cv.width = w * d; cv.height = H * d; const c = cv.getContext('2d'), r = rng(i * 7 + 2), y = H - 24, g = c.createLinearGradient(0, 0, 0, H), [a, l] = HUE[i];
-    c.scale(d, d); g.addColorStop(0, i ? HUE[i - 1][0] : '#2b3a40'); g.addColorStop(1, a); c.fillStyle = g; c.fillRect(0, 0, w, H);
-    const q = c.createRadialGradient(w * 0.7, H * 0.4, 0, w * 0.7, H * 0.4, w * 0.4); q.addColorStop(0, l); q.addColorStop(1, 'rgba(255,255,255,0)'); c.globalAlpha = 0.62; c.fillStyle = q; c.fillRect(0, 0, w, H); c.globalAlpha = 1;
-    // önce siluet ayrı katmanda çizilir ki oyuklar arka planı göstersin
-    const o2 = document.createElement('canvas'); o2.width = cv.width; o2.height = cv.height; const k = o2.getContext('2d'); k.scale(d, d); k.fillStyle = k.strokeStyle = '#070b0d'; k.lineCap = 'round'; ART[i](k, w, y); k.fillStyle = k.strokeStyle = '#070b0d';
-    k.beginPath(); k.moveTo(0, H); k.lineTo(0, y - 3); for (let x = 0; x <= w; x += 16) k.lineTo(x, y + Math.sin(x * 0.03 + i) * 2 + r() * 2); k.lineTo(w, H); k.fill(); for (let x = 0; x < w; x += 7) line(k, 1, x, y + 2, x + (r() - 0.5) * 5, y - 2 - r() * 9);
-    c.drawImage(o2, 0, 0, w, H);
-    if (i === o.now) { c.fillStyle = c.strokeStyle = '#070b0d'; lantern(c, w * 0.4 + 9, y - 16, 40); person(c, w * 0.4, y + 2, 34, { skirt: true, a1: [0.6, 0.6] }); c.strokeStyle = '#c02a26'; line(c, 3, w * 0.4 - 1, y - 22, w * 0.4 - 12, y - 19, w * 0.4 - 21, y - 21); }
+function boya(cv, i, kiz) {
+  const k = cv.height / H, c = cv.getContext('2d'), r = rng(i * 7 + 2), [ust, alt, isik] = HUE[i], w = cv.width / k; c.scale(k, k); const sol = (w - W) / 2;
+  let g = c.createLinearGradient(0, 0, 0, Y); g.addColorStop(0, ust); g.addColorStop(1, alt); c.fillStyle = g; c.fillRect(0, 0, w, H); g = c.createRadialGradient(w / 2, Y * 0.74, 0, w / 2, Y * 0.74, 170); g.addColorStop(0, isik); g.addColorStop(1, 'rgba(255,255,255,0)'); c.globalAlpha = 0.5; c.fillStyle = g; c.fillRect(0, 0, w, H); c.globalAlpha = 1;
+  const o = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }), q = o.getContext('2d'); q.scale(k, k); q.translate(sol, 0); q.fillStyle = q.strokeStyle = '#070b0d'; q.lineCap = q.lineJoin = 'round'; q.save(); if (i !== 1) { q.translate(W / 2, Y); q.scale(0.84, 0.84); q.translate(-W / 2, -Y); } try { CIZ[i](q); } catch { /* çizim yoksa kıyı boş kalır */ } q.restore(); q.fillStyle = q.strokeStyle = '#070b0d';
+  if (i !== 1) { q.beginPath(); q.moveTo(-sol, H); for (let x = -sol; x <= w; x += 10) q.lineTo(x, Y - 1 + Math.sin(x * 0.03 + i) * 2 + r() * 2); q.lineTo(w, H); q.fill(); for (let x = -sol; x < w; x += 5) line(q, 0.8, x, Y + 2, x + (r() - 0.5) * 5, Y - 2 - r() * 9); } c.drawImage(o, 0, 0, w, H);
+  if (i === 1) { g = c.createLinearGradient(0, Y - 12, 0, H); g.addColorStop(0, 'rgba(180,84,44,.9)'); g.addColorStop(1, 'rgba(30,10,10,1)'); c.fillStyle = g; c.fillRect(62 + sol, Y - 12, 176, 100); c.fillStyle = 'rgba(255,226,160,.8)'; for (let j = 0; j < 14; j++) { const y = Y - 10 + (j / 14) ** 1.5 * 70, l = 10 + r() * 30; c.fillRect(w / 2 - l + (r() - 0.5) * 20, y, l * 2, 1.2); } }
+  if (kiz) { c.fillStyle = c.strokeStyle = '#070b0d'; const x = w / 2 - 58; lantern(c, x + 9, Y - 16, 40); if (kiz !== true) { c.save(); c.translate(x, Y + 2); c.scale(1.12, 1.12); kiz(c); c.restore(); } else { person(c, x, Y + 2, 34, { skirt: true, a1: [0.6, 0.6] }); c.strokeStyle = '#c02a26'; line(c, 3, x - 1, Y - 22, x - 12, Y - 19, x - 21, Y - 21); } }
+}
+// o: names, asks, conf, cps, best, done, now, yazi, git
+export function kiyilar(root, o) {
+  const el = (tag, p = {}, ...k) => { const n = Object.assign(document.createElement(tag), p); n.append(...k); return n; }, acik = o.cps.map((cp) => o.done || cp <= o.best), son = Math.max(1, acik.lastIndexOf(true) + 1), kutu = el('div', { className: 'kiyilar' }); let sec = -1;
+  root.append(kutu); const K = [];
+  const bak = (i) => { if (i === sec) return; sec = i; K.forEach((n, j) => { n.classList.toggle('sec', j === i); n.setAttribute('aria-pressed', j === i); }); };
+  for (let i = 0; i < son; i++) {
+    const cv = el('canvas'), gecti = o.done || i < son - 1, b = el('button', { className: 'kiyi' }, cv, el('span', { className: 'dik', textContent: t(o.names[i]) }), el('span', { className: 'yazi' }, el('b', { textContent: t(o.names[i]) }), el('span', { textContent: t(o.asks[i]) }), el('small', { textContent: gecti ? t(o.conf[i]) : '' }), el('em', { textContent: t('Buradan başla') })));
+    b.setAttribute('aria-label', `${t(o.names[i])}. ${t(o.asks[i])} ${t('Buradan başla')}`); let dokun = false;
+    b.addEventListener('pointerdown', (e) => { dokun = e.pointerType === 'touch' && sec !== i; }); b.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && bak(i)); b.addEventListener('focus', () => { if (!dokun) bak(i); });
+    b.addEventListener('click', () => { if (dokun || sec !== i) { bak(i); dokun = false; return; } o.git(o.cps[i], i); }); K.push(b); kutu.append(b);
   }
+  if (son < 10) kutu.append(el('div', { className: 'deniz', style: `flex-grow:${10 - son}` }, el('span', { textContent: t('Henüz varılmadı') })));
+  bak(Math.min(o.now, son - 1)); requestAnimationFrame(() => { const d = Math.min(2, devicePixelRatio || 1), h = kutu.clientHeight || 400, w = Math.max(W * h / H, kutu.clientWidth * 0.34); K.forEach((b, i) => { const cv = b.firstChild; cv.width = w * d; cv.height = h * d; cv.style.width = `${w}px`; boya(cv, i, i === o.now && (o.kiz || true)); }); });
+  return K[sec];
 }

@@ -9,6 +9,8 @@ export function elBas(s) {
   const L = s.L; if (!L.el1) return;
   s.e1 = { k: 0, t: 0, kay: [[], [], [], []], n: 0, bos: 0, fig: null }; s.e2 = { k: 0, seg: 0, i: 0, t: 0, g: null, bek: false, yer: 0 };
   s.h1 = s.hunters.find((h) => h.ozel === 1); s.h2 = s.hunters.find((h) => h.ozel === 2);
+  const bitti = (R, no, h) => { s.flags['el' + no] = s.flags['cur' + no] = true; h.st = 'gitti'; h.x = -1e6; const c = sandik(s, no); c.x = R.x + O.delik[0] + 1; c.y = (no === 1 ? R.y : R.y + O.kat) - c.h; }; // odanın sağında doğana olanlar olmuştur
+  if (s.p.x > L.el1.x + O.duvar + 20) { bitti(L.el1, 1, s.h1); s.e1.k = 9; } if (s.p.x > L.el2.x + O.son) { bitti(L.el2, 2, s.h2); s.flags.el3 = true; s.e2.k = 6; }
 }
 const sandik = (s, n) => s.crates.find((c) => c.el === n);
 
@@ -55,7 +57,7 @@ function son(s, R, dt) {
   const p = s.p, e = s.e2, h = s.h2, F = R.y + O.kat, c = sandik(s, 2), d = p.x - R.x; if (d < -60) return;
   if (!e.kay) { e.kay = hazir(s); e.g = { x: R.x + e.kay[0][0][0], y: F, f: 1, vx: 0, vy: 0, g: true, s: 'free', low: false, kn: 0, n: 0 }; }
   const l = s.levers.find((q) => q.id === 'el2'); if (l.on && !s.flags.el2) { s.flags.el2 = true; s.emit('elsoz2', { n: 2 }); }
-  const cd = c.y + c.h > F - 3 && !c.vy; if (cd && !e.cd) { e.cd = true; s.emit('elsoz2', { n: 4 }); }
+  const cd = c.y + c.h > F - 3 && !c.vy; if (cd && !e.cd) { e.cd = true; if (e.adim) s.emit('elsoz2', { n: 4 }); } e.adim = true;
   if (s.past) { if (!e.gor) { e.gor = true; s.emit('elsoz2', { n: 1 }); } dun(s, R, e, h, F, cd, dt); }
   if (e.k === 5) { // sıra sende: senin kapını açacak kol da burada değil
     const K = R.x + R.kapi; e.yer = !s.flags.el3 && p.ground && Math.abs(p.vx) < 12 && K - p.x < 170 && p.x < K ? e.yer + dt : s.flags.el3 ? e.yer + dt : 0;
@@ -71,7 +73,7 @@ function dun(s, R, e, h, F, cd, dt) {
     const kapi = s.gates.find((k) => k.ids[0] === 'el2'), yol = e.seg === 0 ? kapi.k > 0.7 : e.seg === 1 ? h.st === 'dus' || h.st === 'gitti' : e.seg === 2 ? cd : true;
     if (e.bek && yol) { if (e.seg < 3) { e.seg++; e.i = 0; } else { e.k = 4; e.t = 0; g.low = false; } }
   } else if (e.k === 4) { // çıkmadan önce durur, başını kaldırır: yukarıda kimseyi görmez
-    e.t += dt; g.vx = 0; g.vy = 0; g.g = true; if (e.t > 0.5) { g.f = Math.sign(p.x - g.x) || 1; g.yukari = clamp((e.t - 0.6) / 0.6, 0, 1); } if (e.t > 2.6) { e.k = 5; s.emit('elsoz2', { n: 3 }); }
+    e.t += dt; g.vx = 0; g.vy = 0; g.g = true; if (e.t > 0.5) { g.f = Math.sign(p.x - g.x) || 1; g.yukari = clamp((e.t - 0.6) / 0.6, 0, 1); } if (e.t > 1.9) { e.k = 5; s.emit('elsoz2', { n: 3 }); }
   } else { e.t += dt; g.yukari = Math.max(0, g.yukari - dt); g.f = 1; g.vx = 86; g.x = Math.min(R.x + O.son - 8, g.x + 86 * dt); if (g.x >= R.x + O.son - 8) g.gitti = true; }
   // canavar: uyurken kızın ayak sesine, uyanınca en yüksek sese gider. Yukarıdan gelen sesi de duyar
   if (h.st === 'gitti') return; if (h.st === 'dus') return dusus(h, { y: F }, dt); h.t += dt; const ses = gurultu(s), ust = p.x - h.x;
